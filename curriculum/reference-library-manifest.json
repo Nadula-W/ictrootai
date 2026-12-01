@@ -1,0 +1,1823 @@
+{
+  "reviewed_on": "2026-12-01",
+  "reviewed_by": "Codex publisher/source and competency cross-check",
+  "review_scope": "Exact official PDF extraction and detailed competency mapping; not teacher approval of generated questions. Diagrams/images are not indexed.",
+  "sources": {
+    "grade12-guide": {
+      "url": "https://nie.lk/pdffiles/tg/eGr12TG%20ICT.pdf",
+      "sha256": "b82126f40f8bd89734dae9da1364703bc07a9e9352239154577c26176b280a91",
+      "first_page": 43
+    },
+    "grade13-guide": {
+      "url": "https://nie.lk/pdffiles/tg/eGr13TG%20ICT.pdf",
+      "sha256": "04f7497f7ab36edbf692fe33d0a60c77f643b3c5b482d7566eb34dc4baadb014",
+      "first_page": 68
+    },
+    "grade13-resource": {
+      "url": "https://nie.lk/pdffiles/other/eOMAL%20ICT%20Resource%20book.pdf",
+      "sha256": "ee7ba4a1a0c2371644d707262e13c5738b4d93f97f7b748a135fdb801a3041ef",
+      "first_page": 8
+    }
+  },
+  "levels": [
+    {
+      "level": "1.1",
+      "title": "Investigates the basic building blocks of information and their characteristics",
+      "outcome_ids": [
+        "NIE2017-1.1-01",
+        "NIE2017-1.1-02",
+        "NIE2017-1.1-03",
+        "NIE2017-1.1-04",
+        "NIE2017-1.1-05",
+        "NIE2017-1.1-06",
+        "NIE2017-1.1-07",
+        "NIE2017-1.1-08",
+        "NIE2017-1.1-09",
+        "NIE2017-1.1-10"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            43,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.2",
+      "title": "Investigates the need of technology to create, disseminate and manage data and information",
+      "outcome_ids": [
+        "NIE2017-1.2-01",
+        "NIE2017-1.2-02",
+        "NIE2017-1.2-03",
+        "NIE2017-1.2-04",
+        "NIE2017-1.2-05",
+        "NIE2017-1.2-06",
+        "NIE2017-1.2-07",
+        "NIE2017-1.2-08"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            47,
+            51
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.3",
+      "title": "Formulates an abstract model of information creation and evaluates its compliance with ICT",
+      "outcome_ids": [
+        "NIE2017-1.3-01",
+        "NIE2017-1.3-02",
+        "NIE2017-1.3-03",
+        "NIE2017-1.3-04",
+        "NIE2017-1.3-05",
+        "NIE2017-1.3-06"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            52,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.4",
+      "title": "Selects and classifies the basic components of a computer system",
+      "outcome_ids": [
+        "NIE2017-1.4-01",
+        "NIE2017-1.4-02",
+        "NIE2017-1.4-03",
+        "NIE2017-1.4-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            54,
+            57
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.5",
+      "title": "Analyses the activities of data processing",
+      "outcome_ids": [
+        "NIE2017-1.5-01",
+        "NIE2017-1.5-02",
+        "NIE2017-1.5-03",
+        "NIE2017-1.5-04",
+        "NIE2017-1.5-05",
+        "NIE2017-1.5-06",
+        "NIE2017-1.5-07"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            58,
+            60
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.6",
+      "title": "Investigates the application of ICT in different domains",
+      "outcome_ids": [
+        "NIE2017-1.6-01",
+        "NIE2017-1.6-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            61,
+            64
+          ]
+        }
+      ]
+    },
+    {
+      "level": "1.7",
+      "title": "Evaluates the impact of ICT in the society",
+      "outcome_ids": [
+        "NIE2017-1.7-01",
+        "NIE2017-1.7-02",
+        "NIE2017-1.7-03",
+        "NIE2017-1.7-04",
+        "NIE2017-1.7-05",
+        "NIE2017-1.7-06",
+        "NIE2017-1.7-07",
+        "NIE2017-1.7-08"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            65,
+            68
+          ]
+        }
+      ]
+    },
+    {
+      "level": "2.1",
+      "title": "Elicits the significant changes occurred in the computers from generation to generation with more emphasis on the evolution of processors",
+      "outcome_ids": [
+        "NIE2017-2.1-01",
+        "NIE2017-2.1-02",
+        "NIE2017-2.1-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            69,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "level": "2.2",
+      "title": "Explores the functionality of a computer in relation to the hardware and their interfaces",
+      "outcome_ids": [
+        "NIE2017-2.2-01",
+        "NIE2017-2.2-02",
+        "NIE2017-2.2-03",
+        "NIE2017-2.2-04",
+        "NIE2017-2.2-05",
+        "NIE2017-2.2-06"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            73,
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "level": "2.3",
+      "title": "Explores the Von-Neumann Architecture",
+      "outcome_ids": [
+        "NIE2017-2.3-01",
+        "NIE2017-2.3-02",
+        "NIE2017-2.3-03",
+        "NIE2017-2.3-04",
+        "NIE2017-2.3-05",
+        "NIE2017-2.3-06"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            80,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "level": "2.4",
+      "title": "Examines PC memory system to identify different types of memory and their main characteristics",
+      "outcome_ids": [
+        "NIE2017-2.4-01",
+        "NIE2017-2.4-02",
+        "NIE2017-2.4-03",
+        "NIE2017-2.4-04",
+        "NIE2017-2.4-05",
+        "NIE2017-2.4-06",
+        "NIE2017-2.4-07"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            83,
+            86
+          ]
+        }
+      ]
+    },
+    {
+      "level": "3.1",
+      "title": "Analyses how numbers are represented in computers",
+      "outcome_ids": [
+        "NIE2017-3.1-01",
+        "NIE2017-3.1-02",
+        "NIE2017-3.1-03",
+        "NIE2017-3.1-04",
+        "NIE2017-3.1-05",
+        "NIE2017-3.1-06",
+        "NIE2017-3.1-07",
+        "NIE2017-3.1-08",
+        "NIE2017-3.1-09"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            87,
+            97
+          ]
+        }
+      ]
+    },
+    {
+      "level": "3.2",
+      "title": "Analyses how characters are represented in computers",
+      "outcome_ids": [
+        "NIE2017-3.2-01",
+        "NIE2017-3.2-02",
+        "NIE2017-3.2-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            98,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "level": "3.3",
+      "title": "Uses basic arithmetic and logic operations on binary numbers",
+      "outcome_ids": [
+        "NIE2017-3.3-01",
+        "NIE2017-3.3-02",
+        "NIE2017-3.3-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            101,
+            103
+          ]
+        }
+      ]
+    },
+    {
+      "level": "4.1",
+      "title": "Analyzes basic digital logic gates in terms of their unique functionalities",
+      "outcome_ids": [
+        "NIE2017-4.1-01",
+        "NIE2017-4.1-02",
+        "NIE2017-4.1-03",
+        "NIE2017-4.1-04",
+        "NIE2017-4.1-05",
+        "NIE2017-4.1-06"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            104,
+            111
+          ]
+        }
+      ]
+    },
+    {
+      "level": "4.2",
+      "title": "Simplifies logic expressions using laws of Boolean algebra and Karnaugh map",
+      "outcome_ids": [
+        "NIE2017-4.2-01",
+        "NIE2017-4.2-02",
+        "NIE2017-4.2-03",
+        "NIE2017-4.2-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            112,
+            124
+          ]
+        }
+      ]
+    },
+    {
+      "level": "4.3",
+      "title": "Designs simple digital circuits using logic gates",
+      "outcome_ids": [
+        "NIE2017-4.3-01",
+        "NIE2017-4.3-02",
+        "NIE2017-4.3-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            125,
+            130
+          ]
+        }
+      ]
+    },
+    {
+      "level": "4.4",
+      "title": "Explores how combinational Logic circuits are used in CPU and sequential circuits in physical memory",
+      "outcome_ids": [
+        "NIE2017-4.4-01",
+        "NIE2017-4.4-02",
+        "NIE2017-4.4-03",
+        "NIE2017-4.4-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            131,
+            135
+          ]
+        }
+      ]
+    },
+    {
+      "level": "5.1",
+      "title": "Defines the term computer operating system (OS) and investigates its need in computer systems",
+      "outcome_ids": [
+        "NIE2017-5.1-01",
+        "NIE2017-5.1-02",
+        "NIE2017-5.1-03",
+        "NIE2017-5.1-04",
+        "NIE2017-5.1-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            136,
+            139
+          ]
+        }
+      ]
+    },
+    {
+      "level": "5.2",
+      "title": "Explores how an operating system manages directories/folders and files in computers",
+      "outcome_ids": [
+        "NIE2017-5.2-01",
+        "NIE2017-5.2-02",
+        "NIE2017-5.2-03",
+        "NIE2017-5.2-04",
+        "NIE2017-5.2-05",
+        "NIE2017-5.2-06",
+        "NIE2017-5.2-07",
+        "NIE2017-5.2-08",
+        "NIE2017-5.2-09",
+        "NIE2017-5.2-10"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            140,
+            146
+          ]
+        }
+      ]
+    },
+    {
+      "level": "5.3",
+      "title": "Explores how an operating system manages processes in computers",
+      "outcome_ids": [
+        "NIE2017-5.3-01",
+        "NIE2017-5.3-02",
+        "NIE2017-5.3-03",
+        "NIE2017-5.3-04",
+        "NIE2017-5.3-05",
+        "NIE2017-5.3-06",
+        "NIE2017-5.3-07",
+        "NIE2017-5.3-08",
+        "NIE2017-5.3-09",
+        "NIE2017-5.3-10",
+        "NIE2017-5.3-11",
+        "NIE2017-5.3-12",
+        "NIE2017-5.3-13",
+        "NIE2017-5.3-14",
+        "NIE2017-5.3-15"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            147,
+            153
+          ]
+        }
+      ]
+    },
+    {
+      "level": "5.4",
+      "title": "Explores how an operating system manages the resources",
+      "outcome_ids": [
+        "NIE2017-5.4-01",
+        "NIE2017-5.4-02",
+        "NIE2017-5.4-03",
+        "NIE2017-5.4-04",
+        "NIE2017-5.4-05",
+        "NIE2017-5.4-06",
+        "NIE2017-5.4-07",
+        "NIE2017-5.4-08"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            154,
+            158
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.1",
+      "title": "Explores signals and their properties",
+      "outcome_ids": [
+        "NIE2017-6.1-01",
+        "NIE2017-6.1-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            159,
+            159
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.2",
+      "title": "Explores signal transmission media",
+      "outcome_ids": [
+        "NIE2017-6.2-01",
+        "NIE2017-6.2-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            160,
+            161
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.3",
+      "title": "Investigates how digital data is encoded using signal elements",
+      "outcome_ids": [
+        "NIE2017-6.3-01",
+        "NIE2017-6.3-02",
+        "NIE2017-6.3-03",
+        "NIE2017-6.3-04",
+        "NIE2017-6.3-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            162,
+            164
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.4",
+      "title": "Explores the use of Public Switched Telephone Network (PSTN) to connect two remote devices",
+      "outcome_ids": [
+        "NIE2017-6.4-01",
+        "NIE2017-6.4-02",
+        "NIE2017-6.4-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            165,
+            165
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.5",
+      "title": "Investigates how the problem of connecting multiple devices into a network is addressed",
+      "outcome_ids": [
+        "NIE2017-6.5-01",
+        "NIE2017-6.5-02",
+        "NIE2017-6.5-03",
+        "NIE2017-6.5-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            166,
+            166
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.6",
+      "title": "Explores the role of Media Access Control (MAC) protocol",
+      "outcome_ids": [
+        "NIE2017-6.6-01",
+        "NIE2017-6.6-02",
+        "NIE2017-6.6-03",
+        "NIE2017-6.6-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            167,
+            168
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.7",
+      "title": "Explores how the multiple networks are interconnected to form the Internet",
+      "outcome_ids": [
+        "NIE2017-6.7-01",
+        "NIE2017-6.7-02",
+        "NIE2017-6.7-03",
+        "NIE2017-6.7-04",
+        "NIE2017-6.7-05",
+        "NIE2017-6.7-06",
+        "NIE2017-6.7-07"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            169,
+            171
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.8",
+      "title": "Explores the role of transport protocols in the Internet",
+      "outcome_ids": [
+        "NIE2017-6.8-01",
+        "NIE2017-6.8-02",
+        "NIE2017-6.8-03",
+        "NIE2017-6.8-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            172,
+            173
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.9",
+      "title": "Explores some applications on the Internet",
+      "outcome_ids": [
+        "NIE2017-6.9-01",
+        "NIE2017-6.9-02",
+        "NIE2017-6.9-03",
+        "NIE2017-6.9-04",
+        "NIE2017-6.9-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            174,
+            174
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.10",
+      "title": "Investigates the role of reference models to describe the network architecture",
+      "outcome_ids": [
+        "NIE2017-6.10-01",
+        "NIE2017-6.10-02",
+        "NIE2017-6.10-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            175,
+            177
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.11",
+      "title": "Investigates the security aspects of the communication and protection of devices connected to the Internet",
+      "outcome_ids": [
+        "NIE2017-6.11-01",
+        "NIE2017-6.11-02",
+        "NIE2017-6.11-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            178,
+            179
+          ]
+        }
+      ]
+    },
+    {
+      "level": "6.12",
+      "title": "Explores the role of ISPs and technologies used for connecting Home Networks to the Internet",
+      "outcome_ids": [
+        "NIE2017-6.12-01",
+        "NIE2017-6.12-02",
+        "NIE2017-6.12-03",
+        "NIE2017-6.12-04"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            180,
+            181
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.1",
+      "title": "Explores Characteristics of Systems",
+      "outcome_ids": [
+        "NIE2017-7.1-01",
+        "NIE2017-7.1-02",
+        "NIE2017-7.1-03"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            182,
+            183
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.2",
+      "title": "Compares and contrasts different types of manmade systems in terms of their objectives and functionality",
+      "outcome_ids": [
+        "NIE2017-7.2-01",
+        "NIE2017-7.2-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            184,
+            186
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.3",
+      "title": "Explores different information system development models and methods",
+      "outcome_ids": [
+        "NIE2017-7.3-01",
+        "NIE2017-7.3-02",
+        "NIE2017-7.3-03",
+        "NIE2017-7.3-04",
+        "NIE2017-7.3-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            187,
+            189
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.4",
+      "title": "Examines the Structured System Analysis and Design Methodology (SSADM)",
+      "outcome_ids": [
+        "NIE2017-7.4-01",
+        "NIE2017-7.4-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            190,
+            191
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.5",
+      "title": "Investigates the need for a new information system and its feasibility",
+      "outcome_ids": [
+        "NIE2017-7.5-01",
+        "NIE2017-7.5-02",
+        "NIE2017-7.5-03",
+        "NIE2017-7.5-04",
+        "NIE2017-7.5-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            192,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.6",
+      "title": "Uses different methods to analyze the current system",
+      "outcome_ids": [
+        "NIE2017-7.6-01",
+        "NIE2017-7.6-02",
+        "NIE2017-7.6-03",
+        "NIE2017-7.6-04",
+        "NIE2017-7.6-05",
+        "NIE2017-7.6-06",
+        "NIE2017-7.6-07",
+        "NIE2017-7.6-08",
+        "NIE2017-7.6-09"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            194,
+            196
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.7",
+      "title": "Designs the proposed system",
+      "outcome_ids": [
+        "NIE2017-7.7-01",
+        "NIE2017-7.7-02",
+        "NIE2017-7.7-03",
+        "NIE2017-7.7-04",
+        "NIE2017-7.7-05"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            197,
+            198
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.8",
+      "title": "Develops and tests the proposed system",
+      "outcome_ids": [
+        "NIE2017-7.8-01",
+        "NIE2017-7.8-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            199,
+            200
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.9",
+      "title": "Deploys the developed system",
+      "outcome_ids": [
+        "NIE2017-7.9-01",
+        "NIE2017-7.9-02"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            201,
+            202
+          ]
+        }
+      ]
+    },
+    {
+      "level": "7.10",
+      "title": "Describes system implementation with off- the-shelf packaged systems",
+      "outcome_ids": [
+        "NIE2017-7.10-01",
+        "NIE2017-7.10-02",
+        "NIE2017-7.10-03",
+        "NIE2017-7.10-04",
+        "NIE2017-7.10-05",
+        "NIE2017-7.10-06"
+      ],
+      "references": [
+        {
+          "source": "grade12-guide",
+          "pages": [
+            203,
+            208
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.1",
+      "title": "Learns the basics of information and data, and the need for databases",
+      "outcome_ids": [
+        "NIE2017-8.1-01",
+        "NIE2017-8.1-02",
+        "NIE2017-8.1-03",
+        "NIE2017-8.1-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            68,
+            69
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.2",
+      "title": "Describes the main components of the relational database model",
+      "outcome_ids": [
+        "NIE2017-8.2-01",
+        "NIE2017-8.2-02",
+        "NIE2017-8.2-03",
+        "NIE2017-8.2-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            70,
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.3",
+      "title": "Analyzes the main components of a database system",
+      "outcome_ids": [
+        "NIE2017-8.3-01",
+        "NIE2017-8.3-02",
+        "NIE2017-8.3-03",
+        "NIE2017-8.3-04",
+        "NIE2017-8.3-05",
+        "NIE2017-8.3-06",
+        "NIE2017-8.3-07",
+        "NIE2017-8.3-08",
+        "NIE2017-8.3-09",
+        "NIE2017-8.3-10",
+        "NIE2017-8.3-11",
+        "NIE2017-8.3-12",
+        "NIE2017-8.3-13"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            72,
+            73
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.4",
+      "title": "Designs the conceptual schema of a database",
+      "outcome_ids": [
+        "NIE2017-8.4-01",
+        "NIE2017-8.4-02",
+        "NIE2017-8.4-03",
+        "NIE2017-8.4-04",
+        "NIE2017-8.4-05",
+        "NIE2017-8.4-06",
+        "NIE2017-8.4-07",
+        "NIE2017-8.4-08",
+        "NIE2017-8.4-09"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            74,
+            75
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.5",
+      "title": "Designs the logical schema of a database",
+      "outcome_ids": [
+        "NIE2017-8.5-01",
+        "NIE2017-8.5-02",
+        "NIE2017-8.5-03",
+        "NIE2017-8.5-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            76,
+            77
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.6",
+      "title": "Transforms ER diagrams to logical schema",
+      "outcome_ids": [
+        "NIE2017-8.6-01",
+        "NIE2017-8.6-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            76,
+            77
+          ]
+        }
+      ]
+    },
+    {
+      "level": "8.7",
+      "title": "Normalizes database schema to improve performance",
+      "outcome_ids": [
+        "NIE2017-8.7-01",
+        "NIE2017-8.7-02",
+        "NIE2017-8.7-03",
+        "NIE2017-8.7-04",
+        "NIE2017-8.7-05",
+        "NIE2017-8.7-06",
+        "NIE2017-8.7-07"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            78,
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.1",
+      "title": "Uses problem-solving process",
+      "outcome_ids": [
+        "NIE2017-9.1-01",
+        "NIE2017-9.1-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            80,
+            81
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            38,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.2",
+      "title": "Explores the top down and stepwise refinement methodologies in solving problems",
+      "outcome_ids": [
+        "NIE2017-9.2-01",
+        "NIE2017-9.2-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            80,
+            81
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            38,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.3",
+      "title": "Uses algorithmic approach to solve problems",
+      "outcome_ids": [
+        "NIE2017-9.3-01",
+        "NIE2017-9.3-02",
+        "NIE2017-9.3-03",
+        "NIE2017-9.3-04",
+        "NIE2017-9.3-05"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            82,
+            83
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            38,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.4",
+      "title": "Compares and Contrasts different programming paradigms",
+      "outcome_ids": [
+        "NIE2017-9.4-01",
+        "NIE2017-9.4-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            84,
+            84
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            43,
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.5",
+      "title": "Explores the need of program translation and the type of program translators",
+      "outcome_ids": [
+        "NIE2017-9.5-01",
+        "NIE2017-9.5-02",
+        "NIE2017-9.5-03",
+        "NIE2017-9.5-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            85,
+            86
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            44,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.6",
+      "title": "Explores integrated development environment (IDE) to identify their basic features",
+      "outcome_ids": [
+        "NIE2017-9.6-01",
+        "NIE2017-9.6-02",
+        "NIE2017-9.6-03"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            87,
+            87
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            46,
+            47
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.7",
+      "title": "Uses an imperative programming language to encode algorithms",
+      "outcome_ids": [
+        "NIE2017-9.7-01",
+        "NIE2017-9.7-02",
+        "NIE2017-9.7-03",
+        "NIE2017-9.7-04",
+        "NIE2017-9.7-05",
+        "NIE2017-9.7-06",
+        "NIE2017-9.7-07"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            88,
+            90
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            48,
+            55
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.8",
+      "title": "Uses control structures in developing programs",
+      "outcome_ids": [
+        "NIE2017-9.8-01",
+        "NIE2017-9.8-02",
+        "NIE2017-9.8-03",
+        "NIE2017-9.8-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            91,
+            92
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            56,
+            59
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.9",
+      "title": "Uses sub-programs in programming",
+      "outcome_ids": [
+        "NIE2017-9.9-01",
+        "NIE2017-9.9-02",
+        "NIE2017-9.9-03",
+        "NIE2017-9.9-04",
+        "NIE2017-9.9-05",
+        "NIE2017-9.9-06",
+        "NIE2017-9.9-07",
+        "NIE2017-9.9-08"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            93,
+            94
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            60,
+            62
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.10",
+      "title": "Uses data structures in programs",
+      "outcome_ids": [
+        "NIE2017-9.10-01",
+        "NIE2017-9.10-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            95,
+            95
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            63,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.11",
+      "title": "Handles files and databases in programs",
+      "outcome_ids": [
+        "NIE2017-9.11-01"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            96,
+            96
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            73,
+            75
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.12",
+      "title": "Manages data in databases",
+      "outcome_ids": [
+        "NIE2017-9.12-01"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            97,
+            97
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            76,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "level": "9.13",
+      "title": "Searches and sorts data",
+      "outcome_ids": [
+        "NIE2017-9.13-01",
+        "NIE2017-9.13-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            98,
+            98
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            83,
+            85
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.1",
+      "title": "Explores the need for web",
+      "outcome_ids": [
+        "NIE2017-10.1-01",
+        "NIE2017-10.1-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            99,
+            99
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            86,
+            87
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.2",
+      "title": "Analyses user requirements(multimedia contents)",
+      "outcome_ids": [
+        "NIE2017-10.2-01",
+        "NIE2017-10.2-02",
+        "NIE2017-10.2-03",
+        "NIE2017-10.2-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            100,
+            100
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            88,
+            89
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.3",
+      "title": "Identifies appropriate HTML tags to design a single web page",
+      "outcome_ids": [
+        "NIE2017-10.3-01",
+        "NIE2017-10.3-02",
+        "NIE2017-10.3-03"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            101,
+            102
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            90,
+            98
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.4",
+      "title": "Uses HTML to create linked web pages",
+      "outcome_ids": [
+        "NIE2017-10.4-01",
+        "NIE2017-10.4-02",
+        "NIE2017-10.4-03",
+        "NIE2017-10.4-04",
+        "NIE2017-10.4-05",
+        "NIE2017-10.4-06"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            103,
+            104
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            99,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.5",
+      "title": "Uses Style sheet to change the appearance of web pages",
+      "outcome_ids": [
+        "NIE2017-10.5-01",
+        "NIE2017-10.5-02",
+        "NIE2017-10.5-03",
+        "NIE2017-10.5-04",
+        "NIE2017-10.5-05"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            105,
+            106
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            101,
+            103
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.6",
+      "title": "Uses an authoring tool to create web pages",
+      "outcome_ids": [
+        "NIE2017-10.6-01",
+        "NIE2017-10.6-02"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            107,
+            107
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            104,
+            104
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.7",
+      "title": "Creates dynamic web pages using PHP and MySQL",
+      "outcome_ids": [
+        "NIE2017-10.7-01",
+        "NIE2017-10.7-02",
+        "NIE2017-10.7-03",
+        "NIE2017-10.7-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            108,
+            109
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            105,
+            129
+          ]
+        }
+      ]
+    },
+    {
+      "level": "10.8",
+      "title": "Publishes and maintains web sites",
+      "outcome_ids": [
+        "NIE2017-10.8-01",
+        "NIE2017-10.8-02",
+        "NIE2017-10.8-03",
+        "NIE2017-10.8-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            110,
+            111
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            130,
+            132
+          ]
+        }
+      ]
+    },
+    {
+      "level": "11.1",
+      "title": "Acquires the knowledge of basic building blocks of digital systems",
+      "outcome_ids": [
+        "NIE2017-11.1-01",
+        "NIE2017-11.1-02",
+        "NIE2017-11.1-03",
+        "NIE2017-11.1-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            112,
+            114
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            8,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "level": "11.2",
+      "title": "Explores the Internet of Things (IoT) to create a simple application",
+      "outcome_ids": [
+        "NIE2017-11.2-iot-01",
+        "NIE2017-11.2-iot-02",
+        "NIE2017-11.2-iot-03",
+        "NIE2017-11.2-iot-04",
+        "NIE2017-11.2-iot-05"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            115,
+            116
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            30,
+            37
+          ]
+        }
+      ]
+    },
+    {
+      "level": "12.1",
+      "title": "Explores the role of ICT in the world of business",
+      "outcome_ids": [
+        "NIE2017-12.1-01",
+        "NIE2017-12.1-02",
+        "NIE2017-12.1-03",
+        "NIE2017-12.1-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            117,
+            118
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            133,
+            138
+          ]
+        }
+      ]
+    },
+    {
+      "level": "12.2",
+      "title": "Analyses the relationship between ICT and business operations",
+      "outcome_ids": [
+        "NIE2017-11.2-01",
+        "NIE2017-11.2-02",
+        "NIE2017-11.2-03",
+        "NIE2017-11.2-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            119,
+            120
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            139,
+            144
+          ]
+        }
+      ]
+    },
+    {
+      "level": "12.3",
+      "title": "Analyses the ICT in terms of generating and delivering an improved products and services to consumers",
+      "outcome_ids": [
+        "NIE2017-12.3-01",
+        "NIE2017-12.3-02",
+        "NIE2017-12.3-03",
+        "NIE2017-12.3-04"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            121,
+            122
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            145,
+            147
+          ]
+        }
+      ]
+    },
+    {
+      "level": "13.1",
+      "title": "Explores new trends and future directions in computing",
+      "outcome_ids": [
+        "NIE2017-13.1-01",
+        "NIE2017-13.1-02",
+        "NIE2017-13.1-03"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            123,
+            123
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            148,
+            151
+          ]
+        }
+      ]
+    },
+    {
+      "level": "13.2",
+      "title": "Explores the fundamentals and applications of agent technology",
+      "outcome_ids": [
+        "NIE2017-13.2-01",
+        "NIE2017-13.2-02",
+        "NIE2017-13.2-03"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            124,
+            124
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            152,
+            153
+          ]
+        }
+      ]
+    },
+    {
+      "level": "13.3",
+      "title": "Analyzes the existing models of computing and proposes new models",
+      "outcome_ids": [
+        "NIE2017-13.3-01"
+      ],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            125,
+            125
+          ]
+        },
+        {
+          "source": "grade13-resource",
+          "pages": [
+            154,
+            156
+          ]
+        }
+      ]
+    },
+    {
+      "level": "14.1",
+      "title": "Conducts a project on designing an information system",
+      "outcome_ids": [],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            126,
+            148
+          ]
+        }
+      ]
+    },
+    {
+      "level": "14.2",
+      "title": "Implements and demonstrates the Information system",
+      "outcome_ids": [],
+      "references": [
+        {
+          "source": "grade13-guide",
+          "pages": [
+            126,
+            148
+          ]
+        }
+      ]
+    }
+  ]
+}

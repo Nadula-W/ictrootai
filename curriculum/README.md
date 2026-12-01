@@ -40,3 +40,19 @@ cd /d E:\ictrootai\backend
 ```
 
 After migrations, `python -m app.curriculum_catalogue --apply` backs up existing curriculum metadata privately and upserts the reviewed catalogue transactionally. It preserves questions, account records, supplementary demo outcomes and existing IDs; it does not seed accounts or approve model-generated content.
+
+## Shared official reference library
+
+`reference-library-manifest.json` maps the detailed competency sections in the official Grade 12/13 teacher guides and ICT resource book to the 368 catalogue outcomes. Original PDFs, extracted text and real local embedding caches stay in ignored `backups/reference-library`; copyrighted book text is not published in this repository. The manifest records publisher URLs, immutable source hashes and physical PDF page spans.
+
+Source review establishes official provenance, extraction fidelity and competency mapping. It does not certify every historical statement as current, include image-only diagrams, approve translations, or approve any generated question. The 2017 materials may require teacher clarification for current technologies. Python/code whitespace is preserved where present in the PDF text layer; diagrams and ambiguous layouts still require checking against the linked original page.
+
+To restore the shared library on another installation:
+
+```cmd
+cd /d E:\ictrootai\backend
+.venv\Scripts\python.exe -m app.reference_library --download
+.venv\Scripts\python.exe -m app.reference_library --apply
+```
+
+The first command validates sources and mapping. Changed source hashes stop import for review. The second generates embeddings through the installed loopback Ollama model, then adds source-linked resources without replacing teachers' uploads or touching approved questions. Small transactions and a private embedding cache make interrupted imports resumable. A final report lists exact covered and missing outcome IDs. Project's two competency levels have references but no invented outcome records.

@@ -7,7 +7,7 @@ import time
 import math
 import httpx
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File, Form
+from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File, Form, Query
 from fastapi.responses import StreamingResponse
 from fastapi.responses import FileResponse
 from pathlib import Path
@@ -482,8 +482,11 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
     db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status='draft_created'));db.commit();return {'id':q.id,'status':'draft'}
 
 @app.get('/api/admin/resources')
-def resources(user=Depends(staff),db:DBSession=Depends(get_db)):
-    return [{'id':r.id,'outcome_id':r.outcome_id,'title':r.title,'source':r.source,'text':r.text,'reviewed':r.reviewed,'indexed':bool(r.embedding)} for r in db.scalars(select(m.Resource))]
+def resources(outcome_id:str|None=None,offset:int=Query(default=0,ge=0),user=Depends(staff),db:DBSession=Depends(get_db)):
+    stmt=select(m.Resource.id,m.Resource.outcome_id,m.Resource.title,m.Resource.source,m.Resource.text,m.Resource.reviewed,m.Resource.embedding.is_not(None).label('indexed'))
+    if outcome_id:stmt=stmt.where(m.Resource.outcome_id==outcome_id)
+    else:stmt=stmt.where(~m.Resource.title.like('ICTRoot shared NIE library v1%'))
+    return [dict(r._mapping) for r in db.execute(stmt.order_by(m.Resource.id).offset(offset).limit(100))]
 
 @app.post('/api/admin/resources')
 async def upload_resource(outcome_id:str=Form(...),title:str=Form(...),source:str=Form(...),file:UploadFile=File(...),user=Depends(staff),db:DBSession=Depends(get_db)):
