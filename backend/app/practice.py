@@ -20,6 +20,7 @@ from .database import get_db
 from .security import current_user, staff
 from .verification import mark
 from . import learning_support as support
+from . import localization
 
 router = APIRouter(prefix='/api', tags=['practice'])
 DIFFICULTIES = ('easy', 'medium', 'hard')
@@ -186,15 +187,20 @@ def practice_questions(outcome_id: str | None=None, difficulty: Literal['easy', 
     return {'questions': [_display_question(question, user, translations) for question in questions], 'message': 'Approved questions from source-verified outcomes. Unseen questions and due revision are prioritised; answers are shown after you submit.' if questions else 'No approved practice questions match these filters yet. Ask your teacher to review questions for this topic.'}
 
 
-def _feedback(answer, question):
+def _feedback(answer, question, db=None, user=None):
     possible = None
     if answer.score == 0 and question.kind == 'mcq':
         possible = next((option.get('misconception') for option in question.options if option.get('id') == answer.value), None)
+    content=localization.reviewed_content(db,question,user.language) if db is not None and user else {}
+    shown=localization.display(question,user.language,content) if user else None
+    correct_text=next((o['text'] for o in shown['options'] if o['id']==question.key.get('answer')),None) if shown and question.kind=='mcq' else None
     return {
         'id': answer.id, 'question_id': question.id, 'outcome_id': question.outcome_id,
         'value': answer.value, 'score': answer.score, 'pending': answer.score is None,
         'reason': answer.reason, 'correct_answer': question.key,
-        'explanation': question.explanation, 'rubric': question.rubric,
+        'explanation': localization.explanation(question,user.language,content) if user else question.explanation, 'rubric': question.rubric,
+        'correct_answer_text':correct_text,
+        'language_notice':shown['language_notice'] if shown else None,
         'possible_misconception': possible,
         'misconception_notice': 'A single answer is insufficient to establish a misconception. This is a possible explanation to discuss with your teacher.' if possible else None,
         'created': _utc(answer.created).isoformat(),
@@ -206,7 +212,7 @@ def _existing_submission(db, student_id, request_id, question_id, value):
     if existing:
         if existing.question_id != question_id or existing.value != value:
             raise HTTPException(409, 'This request ID was already used for a different response')
-        return _feedback(existing, db.get(m.Question, question_id))
+        return _feedback(existing, db.get(m.Question, question_id),db,db.get(m.User,student_id))
     return None
 
 def _same_origin(db,user,request_id,data):
@@ -251,7 +257,7 @@ def submit_practice(question_id: int, data: PracticeSubmission, user=Depends(stu
             _same_origin(db,user,request_id,data)
             return existing
         raise
-    return _feedback(answer, question)
+    return _feedback(answer, question,db,user)
 
 
 @router.get('/practice/recheck')
@@ -261,7 +267,18 @@ def recheck(source_question_id:int,source_attempt_id:int|None=None,source_practi
     q=support.validate_origin(db,user,origin)
     follow,review=support.candidate(db,user,q)
     translations={r.question_id:r for r in db.scalars(select(m.Translation).where(m.Translation.question_id==follow.id,m.Translation.language=='si',m.Translation.reviewed==True))} if follow and user.language=='si' else {}
-    return {'question':_display_question(follow,user,translations) if follow else None,'skill':review.skill if review else None,'teaching_note':review.teaching_note if review else q.explanation,'targeted':bool(review),'message':'Read the correction, then solve this different question without looking back at the answer. One correct recheck is encouraging evidence, not proof of lasting understanding.' if follow else 'No different, unseen approved question is available for this skill yet. Ask your teacher to prepare and approve a recheck.'}
+    return {'question':_display_question(follow,user,translations) if follow else None,'skill':review.skill if review else None,'teaching_note':review.teaching_note if review else localization.explanation(q,user.language,localization.reviewed_content(db,q,user.language)),'targeted':bool(review),'message':'Read the correction, then solve this different question without looking back at the answer. One correct recheck is encouraging evidence, not proof of lasting understanding.' if follow else 'No different, unseen approved question is available for this skill yet. Ask your teacher to prepare and approve a recheck.'}
+
+@router.get('/practice/answers/{answer_id}')
+def practice_feedback(answer_id:int,user=Depends(student),db:DBSession=Depends(get_db)):
+    answer=db.get(m.PracticeAnswer,answer_id)
+    if not answer or answer.student_id!=user.id:raise HTTPException(404,'Practice answer not found')
+    return _feedback(answer,db.get(m.Question,answer.question_id),db,user)
+
+@router.get('/practice/{question_id}')
+def practice_display(question_id:int,user=Depends(student),db:DBSession=Depends(get_db)):
+    q=support.approved(db,question_id)
+    return {'id':q.id,'outcome_id':q.outcome_id,'kind':q.kind,'difficulty':q.difficulty,**localization.display(q,user.language,localization.reviewed_content(db,q,user.language))}
 
 
 @router.post('/teacher/practice/{answer_id}/review')

@@ -5,6 +5,7 @@ import secrets
 import threading
 import time
 import math
+import re
 import httpx
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File, Form, Query
@@ -20,6 +21,7 @@ from .database import get_db
 from .config import settings
 from .security import current_user, staff, admin, hash_password, verify_password, digest
 from .schemas import *
+from . import localization
 from .verification import mark
 
 app=FastAPI(title='ICTRoot AI',version='0.1.0')
@@ -215,32 +217,24 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
     return {'outcomes':rows,'imported_outcomes':len(rows),'covered_outcomes':sum(r['covered'] for r in rows),'official_outcomes':len(official),'source_verified_outcomes':inventory['verified_outcome_count'],'source_outcome_coverage_percentage':source_coverage,'official_denominator_verified':complete,'full_syllabus_percentage':None,'warning':warning}
 
 def question_public(q,user,language,db):
-    result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','prompt','status')}
-    result['options']=[{'id':o['id'],'text':o['text']} for o in q.options]
-    result['language']='en';result['language_notice']=None
-    if language=='si':
-        tr=db.scalar(select(m.Translation).where(m.Translation.question_id==q.id,m.Translation.language=='si',m.Translation.reviewed==True))
-        content=tr.content if tr and isinstance(tr.content,dict) else {}
-        translated_prompt=content.get('prompt')
-        translated_options=content.get('options',[])
-        valid_prompt=isinstance(translated_prompt,str) and 5<=len(translated_prompt)<=10000 and bool(translated_prompt.strip())
-        valid_options=isinstance(translated_options,list) and len(translated_options)==len(q.options) and all(isinstance(option,dict) and option.get('id')==original['id'] and isinstance(option.get('text'),str) and 1<=len(option['text'])<=1000 and bool(option['text'].strip()) for option,original in zip(translated_options,q.options))
-        if valid_prompt and valid_options:
-            # Reviewed legacy JSON must never add keys, rubrics, explanations,
-            # distractor labels or altered identifiers to a student response.
-            result['prompt']=translated_prompt
-            result['options']=[{'id':option['id'],'text':option['text']} for option in translated_options]
-            result['language']='si'
-        else:result['language_notice']='Reviewed Sinhala translation unavailable or invalid. Showing original English.'
-    if user.role!='student':result.update(key=q.key,explanation=q.explanation,sources=q.sources,rubric=q.rubric,options=q.options)
+    result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','status')}
+    result.update(localization.display(q,language,localization.reviewed_content(db,q,language)))
+    if user.role!='student':
+        translated_display={k:result[k] for k in ('prompt','options','language','language_notice')}
+        if language=='si' and translated_display['language']!='si':
+            pending=db.scalar(select(m.Translation).where(m.Translation.question_id==q.id,m.Translation.language=='si',m.Translation.reviewed==False))
+            if pending and isinstance(pending.content,dict) and localization.valid_display(q,pending.content):
+                translated_display=localization.display(q,'si',pending.content)
+                translated_display.update(needs_review=True,language_notice='සිංහල කෙටුම්පතකි — ගුරු සමාලෝචනය අවශ්‍යයි. සිසුන්ට තවම පෙන්වන්නේ නැත.')
+        result.update(prompt=q.prompt,key=q.key,explanation=q.explanation,sources=q.sources,rubric=q.rubric,options=q.options,display=translated_display)
     return result
 
 @app.get('/api/questions')
-def questions(outcome_id:str|None=None,language:Literal['en','si']='en',user=Depends(staff),db:DBSession=Depends(get_db)):
+def questions(outcome_id:str|None=None,language:Literal['en','si']|None=None,user=Depends(staff),db:DBSession=Depends(get_db)):
     stmt=select(m.Question)
     if user.role!='admin':stmt=stmt.where((m.Question.status=='approved') | (m.Question.author_id==user.id))
     if outcome_id:stmt=stmt.where(m.Question.outcome_id==outcome_id)
-    return [question_public(q,user,language,db) for q in db.scalars(stmt)]
+    return [question_public(q,user,language or user.language,db) for q in db.scalars(stmt)]
 
 @app.post('/api/questions')
 def create_question(data:QuestionDraft,user=Depends(staff),db:DBSession=Depends(get_db)):
@@ -324,13 +318,13 @@ def deadline(db,attempt):
     return attempt_deadline(attempt.started,db.get(m.Assessment,attempt.assessment_id).duration)
 
 @app.get('/api/attempts/{tid}')
-def get_attempt(tid:int,language:Literal['en','si']='en',user=Depends(current_user),db:DBSession=Depends(get_db)):
+def get_attempt(tid:int,language:Literal['en','si']|None=None,user=Depends(current_user),db:DBSession=Depends(get_db)):
     from .assessment_lifecycle import finalize_expired
     a=owned_attempt(db,tid,user)
     if finalize_expired(db,attempt_ids=[a.id]):db.commit()
     if not a.submitted:db.refresh(a,attribute_names=['submitted'])
     answers=db.scalars(select(m.Answer).where(m.Answer.attempt_id==a.id)).all()
-    return {'id':a.id,'title':db.get(m.Assessment,a.assessment_id).title,'submitted':a.submitted,'deadline':deadline(db,a).isoformat(),'questions':[question_public(q,user,language,db) for q in attempt_questions(db,a)],'answers':{str(x.question_id):x.value for x in answers}}
+    return {'id':a.id,'title':db.get(m.Assessment,a.assessment_id).title,'submitted':a.submitted,'deadline':deadline(db,a).isoformat(),'questions':[question_public(q,user,language or user.language,db) for q in attempt_questions(db,a)],'answers':{str(x.question_id):x.value for x in answers}}
 
 @app.put('/api/attempts/{tid}/answers/{qid}')
 def save_answer(tid:int,qid:int,data:AnswerInput,user=Depends(current_user),db:DBSession=Depends(get_db)):
@@ -368,10 +362,12 @@ def results(tid:int,user=Depends(current_user),db:DBSession=Depends(get_db)):
     items=[]
     for q in attempt_questions(db,a):
         answer=db.get(m.Answer,(tid,q.id))
+        content=localization.reviewed_content(db,q,user.language)
+        shown=localization.display(q,user.language,content)
         possible=next((o.get('misconception') for o in q.options if o['id']==answer.value),None) if answer.score==0 else None
         follow=next((other for other in db.scalars(select(m.Question).where(m.Question.outcome_id==q.outcome_id,m.Question.kind==q.kind,m.Question.status=='approved',m.Question.id!=q.id)).all() if learning_support.different(q,other)),None)
-        correct_answer=next((o['text'] for o in q.options if o['id']==q.key.get('answer')),None) if q.kind=='mcq' else q.key.get('answer')
-        items.append({'question_id':q.id,'prompt':q.prompt,'value':answer.value,'score':answer.score,'key':q.key,'correct_answer':correct_answer,'rubric':q.rubric,'explanation':q.explanation,'reason':answer.reason,'possible_misconception':possible,'misconception_notice':'Possible explanation only; a single answer is insufficient evidence.' if possible else None,'revise':db.get(m.Outcome,q.outcome_id).text,'follow_up':follow.prompt if follow else 'Ask your teacher for another reviewed question on this outcome.'})
+        correct_answer=next((o['text'] for o in shown['options'] if o['id']==q.key.get('answer')),None) if q.kind=='mcq' else q.key.get('answer')
+        items.append({'question_id':q.id,**shown,'value':answer.value,'score':answer.score,'key':q.key,'correct_answer':correct_answer,'rubric':q.rubric,'explanation':localization.explanation(q,user.language,content),'reason':answer.reason,'possible_misconception':possible,'misconception_notice':'Possible explanation only; a single answer is insufficient evidence.' if possible else None,'revise':db.get(m.Outcome,q.outcome_id).text,'follow_up':follow.prompt if follow else 'Ask your teacher for another reviewed question on this outcome.'})
     return {'id':tid,'score':sum(x['score'] or 0 for x in items),'total':len(items),'pending':sum(x['score'] is None for x in items),'items':items}
 
 @app.get('/api/progress')
@@ -556,17 +552,37 @@ def set_role(uid:int,data:RoleInput,user=Depends(admin),db:DBSession=Depends(get
 def logs(user=Depends(staff),db:DBSession=Depends(get_db)):
     return [{'id':r.id,'model':r.model,'outcome_id':r.outcome_id,'status':r.status,'created':r.created.isoformat()} for r in db.scalars(select(m.GenerationLog).order_by(m.GenerationLog.id.desc()).limit(100))]
 
+class TranslationOption(BaseModel):
+    id:str=Field(min_length=1,max_length=10)
+    text:str=Field(min_length=1,max_length=1000)
+
 class TranslationInput(BaseModel):
     prompt:str=Field(min_length=5,max_length=10000)
-    options:list[dict]=Field(default_factory=list,max_length=5)
+    options:list[TranslationOption]=Field(default_factory=list,max_length=5)
+    explanation:str|None=Field(default=None,min_length=5,max_length=10000)
+
+def translation_question(db,qid,user):
+    q=db.get(m.Question,qid)
+    if not q or (user.role!='admin' and q.author_id!=user.id and q.status!='approved'):raise HTTPException(404,'Question not found')
+    return q
+
+@app.get('/api/questions/{qid}/translation')
+def get_translation(qid:int,user=Depends(staff),db:DBSession=Depends(get_db)):
+    q=translation_question(db,qid,user)
+    row=db.scalar(select(m.Translation).where(m.Translation.question_id==qid,m.Translation.language=='si'))
+    return {'question_id':qid,'original':{'prompt':q.prompt,'options':[{'id':o['id'],'text':o['text']} for o in q.options],'explanation':q.explanation},'content':row.content if row else None,'reviewed':bool(row and row.reviewed)}
 
 @app.put('/api/questions/{qid}/translation')
 def translation_draft(qid:int,data:TranslationInput,user=Depends(staff),db:DBSession=Depends(get_db)):
-    q=db.get(m.Question,qid)
-    if not q or (user.role!='admin' and q.author_id!=user.id):raise HTTPException(404,'Question not found')
-    if q.kind=='mcq' and [o.get('id') for o in data.options]!=[o['id'] for o in q.options]:raise HTTPException(422,'Translation must preserve option IDs and order')
+    q=translation_question(db,qid,user)
+    if [o.id for o in data.options]!=[o['id'] for o in q.options]:raise HTTPException(422,'Translation must preserve option IDs and order')
+    if not data.prompt.strip() or any(not o.text.strip() for o in data.options):raise HTTPException(422,'Translation text must not be blank')
+    for original,translated in zip(q.options,data.options):
+        if re.fullmatch(r'[0-9A-Fa-f]+',original['text'].strip()) and original['text']!=translated.text:raise HTTPException(422,'Preserve numeric answer options and technical identifiers')
+    if re.findall(r'```.*?```',q.prompt,re.S)!=re.findall(r'```.*?```',data.prompt,re.S):raise HTTPException(422,'Preserve original code blocks exactly')
     # Only display fields can be translated; answer keys and identifiers stay unchanged.
-    content={'prompt':data.prompt,'options':[{'id':o.get('id'),'text':str(o.get('text',''))[:1000]} for o in data.options]}
+    content={'prompt':data.prompt,'options':[o.model_dump() for o in data.options]}
+    if data.explanation:content['feedback_explanation']=data.explanation
     tr=db.scalar(select(m.Translation).where(m.Translation.question_id==qid,m.Translation.language=='si'))
     if tr:tr.content=content;tr.reviewed=False
     else:db.add(m.Translation(question_id=qid,language='si',content=content,reviewed=False))
@@ -574,9 +590,9 @@ def translation_draft(qid:int,data:TranslationInput,user=Depends(staff),db:DBSes
 
 @app.post('/api/questions/{qid}/translation/review')
 def review_translation(qid:int,data:Decision,user=Depends(staff),db:DBSession=Depends(get_db)):
-    q=db.get(m.Question,qid)
-    if not q or (user.role!='admin' and q.author_id!=user.id):raise HTTPException(404,'Question not found')
+    q=translation_question(db,qid,user)
     tr=db.scalar(select(m.Translation).where(m.Translation.question_id==qid,m.Translation.language=='si'))
     if not tr:raise HTTPException(404,'Translation draft not found')
+    if data.decision=='approved' and (not isinstance(tr.content,dict) or not localization.valid_display(q,tr.content)):raise HTTPException(422,'Correct the translated question and option IDs before approval')
     tr.reviewed=data.decision=='approved'
     db.add(m.Validation(question_id=qid,reviewer_id=user.id,decision='translation_'+data.decision,reason=data.reason));db.commit();return {'reviewed':tr.reviewed}
