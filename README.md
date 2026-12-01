@@ -37,6 +37,8 @@ Teachers can save an assessment draft and publish it later from **Assessments â†
 
 Teachers manage source notes, resource review/indexing and local AI in **Teaching resources**. In **Create assessment**, choose **Question bank**, **Generate with AI**, or **Mix bank + AI**. Select the learning outcomes and counts, generate drafts, check their answers and sources, and approve them before saving or publishing the exam. AI failures preserve saved drafts and never substitute unreviewed questions. New teachers select the teacher account type at registration or request access in Profile; the administrator's workspace accepts or declines those applications.
 
+The shared NIE reference library is installed for **all 368 official learning outcomes**, including 3.2 character representation. Teachers do not need to upload notes for those outcomes. Select a topic and refresh AI status; browse its source passages in Teaching resources. Additional class material is optional. This is source/index coverage, not a claim that every topic already has approved questions or that the local instruction model has enough RAM to generate them. See [reference-library recovery instructions](curriculum/README.md#shared-official-reference-library).
+
 ## First-time setup
 
 Install Node.js 24 LTS, Python 3.13 and Ollama for Windows. Commands below use Command Prompt and a project-local virtual environment.
