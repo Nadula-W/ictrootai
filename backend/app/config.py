@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ollama_url: str = 'http://127.0.0.1:11434'
     ollama_model: str = 'qwen3:4b-instruct'
     embedding_model: str = 'embeddinggemma'
-    ollama_timeout: int = 120
+    ollama_timeout: int = Field(default=300,ge=30,le=900)
     secure_cookies: bool = False
 
     @field_validator('database_url',mode='before')

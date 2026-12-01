@@ -153,7 +153,7 @@ def _display_question(question, user, translations):
 def practice_questions(outcome_id: str | None=None, difficulty: Literal['easy', 'medium', 'hard'] | None=None, limit: int=Query(default=5, ge=1, le=10), user=Depends(student), db: DBSession=Depends(get_db)):
     if finalize_expired(db, student_id=user.id):
         db.commit()
-    statement = select(m.Question.id, m.Question.outcome_id, m.Question.kind, m.Question.difficulty, m.Question.prompt, m.Question.options).join(m.Outcome, m.Outcome.id == m.Question.outcome_id).where(m.Question.status == 'approved', m.Outcome.verified == True)
+    statement = select(m.Question.id, m.Question.outcome_id, m.Question.kind, m.Question.difficulty, m.Question.prompt, m.Question.options).join(m.Outcome, m.Outcome.id == m.Question.outcome_id).where(m.Question.status == 'approved', m.Outcome.verified == True,~m.Question.id.in_(select(m.QuestionSupport.follow_up_id).where(m.QuestionSupport.auto_generated==True)))
     if outcome_id:
         statement = statement.where(m.Question.outcome_id == outcome_id)
     if difficulty:

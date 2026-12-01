@@ -72,6 +72,8 @@ def candidate(db,user,q):
     seen_exam=select(m.Answer.question_id).join(m.Attempt).where(m.Attempt.student_id==user.id,m.Attempt.submitted==True)
     choices=db.scalars(select(m.Question).where(m.Question.status=='approved',m.Question.outcome_id==q.outcome_id,m.Question.kind==q.kind,m.Question.id!=q.id,~m.Question.id.in_(seen_practice),~m.Question.id.in_(seen_exam)).order_by(m.Question.id)).all()
     choices=[choice for choice in choices if different(q,choice)]
+    reserved=set(db.scalars(select(m.QuestionSupport.follow_up_id).where(m.QuestionSupport.auto_generated==True)))
+    choices=[choice for choice in choices if choice.id not in reserved or support and choice.id==support.follow_up_id]
     if support:
         match=next((choice for choice in choices if choice.id==support.follow_up_id),None)
         if match:return match,support

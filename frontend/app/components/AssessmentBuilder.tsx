@@ -55,7 +55,7 @@ export default function AssessmentBuilder({classes, units, questions, api, onCre
   const allowedKinds = style === 'paper_i' ? ['mcq'] : style === 'paper_ii' ? ['short', 'structured'] : kinds.map(([kind]) => kind);
   const matching: Row[] = (Array.isArray(questions) ? questions : []).filter(question => {
     const outcome = outcomeById.get(question.outcome_id);
-    return question.status === 'approved' && outcome?.verified
+    return !question.is_follow_up && question.status === 'approved' && outcome?.verified
       && (!unitIds.length || unitIds.includes(outcome.unit_id))
       && (!outcomeIds.length || outcomeIds.includes(question.outcome_id))
       && (!difficulty || question.difficulty === difficulty)

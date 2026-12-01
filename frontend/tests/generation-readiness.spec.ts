@@ -50,7 +50,7 @@ test('ready setup permits generation and retains teacher-review notice',async({p
  await page.getByLabel('Learning outcome').selectOption('verified');
  const generate=page.getByRole('button',{name:'Generate local AI draft',exact:true});
  await expect(generate).toBeEnabled();await generate.click();
- await expect(page.getByText('AI draft created. Review its sources, answer and explanation.',{exact:true})).toBeVisible();
+ await expect(page.getByText('Question and follow-up drafts created. Review both answers, explanations and sources.',{exact:true})).toBeVisible();
  expect(calls).toHaveLength(1);
 });
 

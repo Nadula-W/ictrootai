@@ -217,6 +217,7 @@ class QuestionSupport(Base):
     skill: Mapped[str] = mapped_column(String(200))
     teaching_note: Mapped[str] = mapped_column(Text)
     teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'),index=True)
+    auto_generated: Mapped[bool] = mapped_column(Boolean,default=False,server_default='false')
     __table_args__=(CheckConstraint('question_id <> follow_up_id',name='ck_support_distinct'),)
 
 class OutcomePrerequisite(Base):

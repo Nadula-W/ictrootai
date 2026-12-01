@@ -141,7 +141,7 @@ def test_real_generation_attempts_are_still_limited_and_stay_drafts(signed, env,
         assert not args[0].in_transaction(), 'Local inference must not hold a database transaction'
         assert args[4] == ai.settings.ollama_model
         calls.append(True)
-        return draft
+        return draft,draft.model_copy(update={'prompt':'Which binary value represents decimal fourteen?','key':{'answer':'B'}})
     monkeypatch.setattr(ai, 'generate', generated)
     client = signed(2, 'teacher')
     for _ in range(3):

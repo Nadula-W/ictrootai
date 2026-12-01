@@ -6,7 +6,7 @@ from app import ai
 from app.schemas import GenerateInput
 
 
-def run(monkeypatch, content, *, count=4, done_reason='stop', reference=None):
+def run(monkeypatch, content, *, count=4, done_reason='stop', reference=None, paired=False):
     model=ai.settings.ollama_model
     monkeypatch.setattr(ai,'local_models',lambda:[{'name':model}])
     monkeypatch.setattr(ai,'retrieve',lambda *_:[SimpleNamespace(id=21,text='Reviewed binary place values.')])
@@ -19,7 +19,7 @@ def run(monkeypatch, content, *, count=4, done_reason='stop', reference=None):
             payloads.append(json)
             return httpx.Response(200,json={'done_reason':done_reason,'message':{'content':jsonlib.dumps(content)}},request=httpx.Request('POST',url))
     monkeypatch.setattr(ai.httpx,'Client',Client)
-    draft=ai.generate(None,GenerateInput(outcome_id='official',option_count=count),SimpleNamespace(id='official',text='Convert decimal to binary.'),[],model,reference)
+    draft=ai.generate(None,GenerateInput(outcome_id='official',option_count=count),SimpleNamespace(id='official',text='Convert decimal to binary.'),[],model,reference,paired)
     return draft,payloads[0]
 
 
@@ -59,3 +59,13 @@ def test_variant_uses_teacher_reference_and_rejects_same_prompt(monkeypatch):
     assert 'Which is decimal five in binary?' in payload['messages'][0]['content']
     with pytest.raises(ValueError,match='different prompt'):
         run(monkeypatch,content,reference='WHICH is decimal three in binary?   ')
+
+def test_main_and_follow_up_share_one_inference_and_validate_both(monkeypatch):
+    main={'prompt':'Which is decimal three in binary?','options':['11','10','01','00'],'answer':'A','explanation':'Three is two plus one.'}
+    follow={**main,'prompt':'Which is decimal five in binary?','options':['101','100','110','111']}
+    (first,second),payload=run(monkeypatch,{'question':main,'follow_up':follow},paired=True)
+    assert first.prompt!=second.prompt and first.sources==second.sources==[21]
+    assert payload['options']['num_predict']==1280
+    assert set(payload['format']['properties'])=={'question','follow_up'}
+    for invalid in [main,{**follow,'answer':'E'}]:
+        with pytest.raises(ValueError):run(monkeypatch,{'question':main,'follow_up':invalid},paired=True)

@@ -216,7 +216,7 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
     warning='The 2017 source inventory is verified. Question coverage is separate; Project has no explicit outcome bullets. Current examination-year applicability still requires official confirmation.' if complete else 'Coverage of imported outcomes only. Complete official outcome inventory and examination applicability are not yet verified.'
     return {'outcomes':rows,'imported_outcomes':len(rows),'covered_outcomes':sum(r['covered'] for r in rows),'official_outcomes':len(official),'source_verified_outcomes':inventory['verified_outcome_count'],'source_outcome_coverage_percentage':source_coverage,'official_denominator_verified':complete,'full_syllabus_percentage':None,'warning':warning}
 
-def question_public(q,user,language,db):
+def question_public(q,user,language,db,include_follow_up=True):
     result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','status')}
     result.update(localization.display(q,language,localization.reviewed_content(db,q,language)))
     if user.role!='student':
@@ -227,6 +227,12 @@ def question_public(q,user,language,db):
                 translated_display=localization.display(q,'si',pending.content)
                 translated_display.update(needs_review=True,language_notice='සිංහල කෙටුම්පතකි — ගුරු සමාලෝචනය අවශ්‍යයි. සිසුන්ට තවම පෙන්වන්නේ නැත.')
         result.update(prompt=q.prompt,key=q.key,explanation=q.explanation,sources=q.sources,rubric=q.rubric,options=q.options,display=translated_display)
+        if include_follow_up:
+            pair=db.get(m.QuestionSupport,q.id)
+            if pair and pair.auto_generated:
+                follow=db.get(m.Question,pair.follow_up_id)
+                if follow and (user.role=='admin' or follow.author_id==user.id or follow.status=='approved'):
+                    result['follow_up']=question_public(follow,user,language,db,False)
     return result
 
 @app.get('/api/questions')
@@ -234,7 +240,8 @@ def questions(outcome_id:str|None=None,language:Literal['en','si']|None=None,use
     stmt=select(m.Question)
     if user.role!='admin':stmt=stmt.where((m.Question.status=='approved') | (m.Question.author_id==user.id))
     if outcome_id:stmt=stmt.where(m.Question.outcome_id==outcome_id)
-    return [question_public(q,user,language or user.language,db) for q in db.scalars(stmt)]
+    reserved=set(db.scalars(select(m.QuestionSupport.follow_up_id).where(m.QuestionSupport.auto_generated==True)))
+    return [{**question_public(q,user,language or user.language,db),'is_follow_up':q.id in reserved} for q in db.scalars(stmt)]
 
 @app.post('/api/questions')
 def create_question(data:QuestionDraft,user=Depends(staff),db:DBSession=Depends(get_db)):
@@ -254,11 +261,32 @@ def review_question(qid:int,data:Decision,user=Depends(staff),db:DBSession=Depen
             if not r or not r.reviewed or r.outcome_id!=q.outcome_id:raise HTTPException(422,'Sources must be reviewed and linked to the same outcome')
     q.status=data.decision;db.add(m.Validation(question_id=q.id,reviewer_id=user.id,decision=data.decision,reason=data.reason));db.commit();return {'status':q.status}
 
+@app.post('/api/questions/{qid}/review-pair')
+def review_question_pair(qid:int,data:Decision,user=Depends(staff),db:DBSession=Depends(get_db)):
+    pair=db.get(m.QuestionSupport,qid)
+    if not pair or not pair.auto_generated:raise HTTPException(404,'Generated pair not found')
+    rows=list(db.scalars(select(m.Question).where(m.Question.id.in_([qid,pair.follow_up_id])).order_by(m.Question.id).with_for_update()))
+    if len(rows)!=2 or any(user.role!='admin' and q.author_id!=user.id for q in rows):raise HTTPException(404,'Generated pair not found')
+    if all(q.status=='approved' for q in rows):raise HTTPException(409,'Both questions are already approved')
+    if data.decision!='approved' and any(q.status=='approved' for q in rows):raise HTTPException(409,'Approved questions are immutable')
+    for q in rows:
+        try:QuestionDraft.model_validate({k:getattr(q,k) for k in QuestionDraft.model_fields})
+        except ValueError:raise HTTPException(422,'Correct the question configuration before approving this pair')
+        if data.decision=='approved':
+            for rid in q.sources:
+                r=db.get(m.Resource,rid)
+                if not r or not r.reviewed or r.outcome_id!=q.outcome_id:raise HTTPException(422,'Both questions need reviewed sources for their learning outcome')
+    if rows[0].outcome_id!=rows[1].outcome_id or rows[0].kind!=rows[1].kind or not learning_support.different(*rows):raise HTTPException(422,'Follow-up must test the same outcome and format with a different prompt')
+    for q in rows:
+        if q.status!='approved':q.status=data.decision;db.add(m.Validation(question_id=q.id,reviewer_id=user.id,decision=data.decision,reason=data.reason))
+    db.commit();return {'status':data.decision,'follow_up_id':pair.follow_up_id}
+
 @app.post('/api/assessments')
 def create_assessment(data:AssessmentCreate,user=Depends(staff),db:DBSession=Depends(get_db)):
     owned_class(db,data.class_id,user)
     if len(set(data.question_ids))!=len(data.question_ids):raise HTTPException(422,'Duplicate question IDs')
     for qid in data.question_ids:
+        if db.scalar(select(m.QuestionSupport.question_id).where(m.QuestionSupport.follow_up_id==qid,m.QuestionSupport.auto_generated==True).limit(1)):raise HTTPException(422,'Automatic follow-up questions are reserved for rechecks; choose main questions for this exam')
         q=db.get(m.Question,qid)
         if not q or q.status!='approved':raise HTTPException(422,'Only approved questions can be assigned')
     a=m.Assessment(**data.model_dump(exclude={'question_ids'}),teacher_id=user.id);db.add(a);db.flush()
@@ -474,7 +502,10 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
     # the read connection before slow local inference; do not hold an idle PG
     # transaction across embedding/chat or re-query settings on an expired link.
     db.commit()
-    try:draft=ai.generate(db,data,outcome,resources,selected_model,reference_question)
+    try:
+        generated=ai.generate(db,data,outcome,resources,selected_model,reference_question,not bool(data.variant_of))
+        if data.variant_of:draft=generated;follow=None
+        else:draft,follow=generated
     except ai.AISetupError as error:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=error.code));db.commit()
         response.status_code=503
@@ -486,7 +517,12 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=type(error).__name__));db.commit()
         raise HTTPException(503,'Generation unavailable or invalid response. Check Ollama, embeddings and reviewed resources. Use manual drafting.')
     q=m.Question(**draft.model_dump(),author_id=user.id,status='draft');db.add(q)
-    db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status='draft_created'));db.commit();return {'id':q.id,'status':'draft'}
+    follow_question=None
+    if follow:
+        if follow.outcome_id!=draft.outcome_id or follow.kind!=draft.kind or ' '.join(follow.prompt.lower().split())==' '.join(draft.prompt.lower().split()):raise HTTPException(503,'Generation did not produce a different follow-up. Neither question was saved.')
+        follow_question=m.Question(**follow.model_dump(),author_id=user.id,status='draft');db.add(follow_question);db.flush()
+        db.add(m.QuestionSupport(question_id=q.id,follow_up_id=follow_question.id,skill=outcome.text[:200],teaching_note=draft.explanation,teacher_id=user.id,auto_generated=True))
+    db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status='pair_created' if follow else 'draft_created'));db.commit();return {'id':q.id,'status':'draft','follow_up_id':follow_question.id if follow_question else None}
 
 @app.get('/api/admin/resources')
 def resources(outcome_id:str|None=None,offset:int=Query(default=0,ge=0),user=Depends(staff),db:DBSession=Depends(get_db)):

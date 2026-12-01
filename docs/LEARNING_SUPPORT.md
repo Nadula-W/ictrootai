@@ -2,9 +2,11 @@
 
 ## Teacher setup
 
-Open **Question bank → Teach a mistake and prepare a recheck**. Select an approved original question. Write the skill and a worked correction: explain the confusion, demonstrate the right method and contrast the approaches. Select a different approved question of the same format and learning outcome, then save the pair.
+Generate a question from **Question bank** or the exam builder. One local AI request creates a main question and a different follow-up question for the same skill. Both are saved as linked drafts, or neither is saved if either response is invalid. The main explanation provides the worked correction before the follow-up. The separate **Teach a mistake and prepare a recheck** setup panel has been removed.
 
-For MCQ, short and structured questions, **Generate a different AI draft** uses reviewed source passages and the original question wording to propose a new scenario. No student answers or identities enter the prompt. Check the scenario, answer, explanation and sources, explicitly approve the draft, and save the teaching pair. Logical number, Boolean, output and SQL exercises can be prepared with **Manual draft**, approved, and selected as rechecks. Approved questions remain immutable.
+Expand the generated main question to inspect both prompts, answer choices, answers, explanations and sources. Check the pair-review box and enter a reason, then choose **Approve question and follow-up**. The exam builder provides the same combined review. Approval validates both questions and sources in one transaction; it cannot partially approve a bad pair. Only the main question counts toward the exam. Automatic follow-ups are reserved for rechecks and excluded from exam selection and ordinary practice. Existing manually prepared questions and earlier teaching links are preserved.
+
+AI generation currently supports MCQ, short and structured formats. It uses one reviewed-resource search and one schema-constrained inference call for each pair, with no student data in its prompts. The Ollama request timeout is now **300 seconds**, configured through `OLLAMA_TIMEOUT` in `backend/.env`; the frontend proxy permits **660 seconds** for embedding, inference and overhead. This increases the time allowed; actual generation speed still depends on the computer. If setting a larger custom model timeout, also adjust `AI_PROXY_TIMEOUT_MS` in the frontend environment to cover both embedding and inference.
 
 ## Student learning loop
 

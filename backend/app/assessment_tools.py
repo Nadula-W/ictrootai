@@ -73,7 +73,7 @@ def preview_assessment(data: AssessmentPreview, user=Depends(staff), db: DBSessi
         ordered_ids = [o.id for o in outcomes]
 
     kinds = data.kinds or {'paper_i': ['mcq'], 'paper_ii': ['short', 'structured']}.get(data.style, [])
-    conditions = [m.Question.status == 'approved', m.Question.outcome_id.in_(ordered_ids)]
+    conditions = [m.Question.status == 'approved', m.Question.outcome_id.in_(ordered_ids),~m.Question.id.in_(select(m.QuestionSupport.follow_up_id).where(m.QuestionSupport.auto_generated==True))]
     if data.difficulty:
         conditions.append(m.Question.difficulty == data.difficulty)
     if kinds:
