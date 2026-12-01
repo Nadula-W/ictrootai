@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, ForeignKey, UniqueConstraint, JSON, DateTime, Boolean
+from sqlalchemy import String, Text, ForeignKey, UniqueConstraint, JSON, DateTime, Boolean, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
 
@@ -209,3 +209,28 @@ class PracticeReview(Base):
     score: Mapped[float]
     reason: Mapped[str] = mapped_column(Text)
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class QuestionSupport(Base):
+    __tablename__='question_support'
+    question_id: Mapped[int] = mapped_column(ForeignKey('questions.id'),primary_key=True)
+    follow_up_id: Mapped[int] = mapped_column(ForeignKey('questions.id'),index=True)
+    skill: Mapped[str] = mapped_column(String(200))
+    teaching_note: Mapped[str] = mapped_column(Text)
+    teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'),index=True)
+    __table_args__=(CheckConstraint('question_id <> follow_up_id',name='ck_support_distinct'),)
+
+class OutcomePrerequisite(Base):
+    __tablename__='outcome_prerequisites'
+    teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'),primary_key=True)
+    outcome_id: Mapped[str] = mapped_column(ForeignKey('learning_outcomes.id'),primary_key=True)
+    prerequisite_id: Mapped[str] = mapped_column(ForeignKey('learning_outcomes.id'),primary_key=True)
+    reason: Mapped[str] = mapped_column(Text)
+    __table_args__=(CheckConstraint('outcome_id <> prerequisite_id',name='ck_prerequisite_distinct'),)
+
+class RemediationCheck(Base):
+    __tablename__='remediation_checks'
+    answer_id: Mapped[int] = mapped_column(ForeignKey('practice_answers.id'),primary_key=True)
+    source_question_id: Mapped[int] = mapped_column(ForeignKey('questions.id'),index=True)
+    source_attempt_id: Mapped[int|None] = mapped_column(ForeignKey('student_attempts.id'),nullable=True,index=True)
+    source_practice_id: Mapped[int|None] = mapped_column(ForeignKey('practice_answers.id'),nullable=True,index=True)
+    __table_args__=(CheckConstraint('(source_attempt_id IS NULL) <> (source_practice_id IS NULL)',name='ck_recheck_one_origin'),)

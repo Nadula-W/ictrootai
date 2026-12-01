@@ -19,6 +19,7 @@ from .assessment_lifecycle import finalize_expired
 from .database import get_db
 from .security import current_user, staff
 from .verification import mark
+from . import learning_support as support
 
 router = APIRouter(prefix='/api', tags=['practice'])
 DIFFICULTIES = ('easy', 'medium', 'hard')
@@ -30,7 +31,7 @@ def student(user=Depends(current_user)):
     return user
 
 
-class PracticeSubmission(BaseModel):
+class PracticeSubmission(support.Origin):
     value: str = Field(min_length=1, max_length=10000)
     request_id: UUID
 
@@ -208,22 +209,38 @@ def _existing_submission(db, student_id, request_id, question_id, value):
         return _feedback(existing, db.get(m.Question, question_id))
     return None
 
+def _same_origin(db,user,request_id,data):
+    saved=db.scalar(select(m.RemediationCheck).join(m.PracticeAnswer,m.PracticeAnswer.id==m.RemediationCheck.answer_id).where(m.PracticeAnswer.student_id==user.id,m.PracticeAnswer.request_id==request_id))
+    actual=(saved.source_question_id,saved.source_attempt_id,saved.source_practice_id) if saved else (None,None,None)
+    if actual!=(data.source_question_id,data.source_attempt_id,data.source_practice_id):raise HTTPException(409,'This request ID was already used for a different learning check')
+
 
 @router.post('/practice/{question_id}/submit')
 def submit_practice(question_id: int, data: PracticeSubmission, user=Depends(student), db: DBSession=Depends(get_db)):
+    # Serialise this learner's duplicate checks across workers, including origin
+    # validation and selection; a retry must retrieve its original feedback.
+    if data.source_question_id:db.scalar(select(m.User.id).where(m.User.id==user.id).with_for_update())
     request_id = str(data.request_id)
     existing = _existing_submission(db, user.id, request_id, question_id, data.value)
     if existing:
+        _same_origin(db,user,request_id,data)
         return existing
     question = db.scalar(select(m.Question).join(m.Outcome, m.Outcome.id == m.Question.outcome_id).where(m.Question.id == question_id, m.Question.status == 'approved', m.Outcome.verified == True))
     if not question:
         raise HTTPException(404, 'Approved practice question not found')
+    origin=support.validate_origin(db,user,data)
+    if origin:
+        selected,_=support.candidate(db,user,origin)
+        if not selected or selected.id!=question.id:raise HTTPException(409,'This recheck is no longer available. Load a new check before answering.')
     if question.kind == 'mcq' and data.value not in [option['id'] for option in question.options]:
         raise HTTPException(422, 'Select a valid option ID')
     score, reason = mark(question, data.value)
     answer = m.PracticeAnswer(student_id=user.id, question_id=question.id, value=data.value, score=score, reason=reason, request_id=request_id)
     db.add(answer)
     try:
+        if origin:
+            db.flush()
+            db.add(m.RemediationCheck(answer_id=answer.id,source_question_id=origin.id,source_attempt_id=data.source_attempt_id,source_practice_id=data.source_practice_id))
         db.commit()
     except IntegrityError:
         # The unique student/request constraint serialises duplicate submissions
@@ -231,9 +248,20 @@ def submit_practice(question_id: int, data: PracticeSubmission, user=Depends(stu
         db.rollback()
         existing = _existing_submission(db, user.id, request_id, question_id, data.value)
         if existing:
+            _same_origin(db,user,request_id,data)
             return existing
         raise
     return _feedback(answer, question)
+
+
+@router.get('/practice/recheck')
+def recheck(source_question_id:int,source_attempt_id:int|None=None,source_practice_id:int|None=None,user=Depends(student),db:DBSession=Depends(get_db)):
+    try:origin=support.Origin(source_question_id=source_question_id,source_attempt_id=source_attempt_id,source_practice_id=source_practice_id)
+    except ValueError:raise HTTPException(422,'Choose one original submitted answer')
+    q=support.validate_origin(db,user,origin)
+    follow,review=support.candidate(db,user,q)
+    translations={r.question_id:r for r in db.scalars(select(m.Translation).where(m.Translation.question_id==follow.id,m.Translation.language=='si',m.Translation.reviewed==True))} if follow and user.language=='si' else {}
+    return {'question':_display_question(follow,user,translations) if follow else None,'skill':review.skill if review else None,'teaching_note':review.teaching_note if review else q.explanation,'targeted':bool(review),'message':'Read the correction, then solve this different question without looking back at the answer. One correct recheck is encouraging evidence, not proof of lasting understanding.' if follow else 'No different, unseen approved question is available for this skill yet. Ask your teacher to prepare and approve a recheck.'}
 
 
 @router.post('/teacher/practice/{answer_id}/review')

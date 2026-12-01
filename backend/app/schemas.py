@@ -97,3 +97,4 @@ class GenerateInput(BaseModel):
     difficulty: Literal['easy','medium','hard'] = 'medium'
     kind: Literal['mcq','short','structured'] = 'mcq'
     option_count: Literal[4,5] = 4
+    variant_of: int | None = Field(default=None,gt=0)

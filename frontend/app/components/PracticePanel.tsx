@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {BookOpen, CheckCircle2, Clock, RefreshCw, Target} from 'lucide-react';
 import './practice.css';
+import Recheck from './Recheck';
 
 type Api = (path: string, method?: string, body?: unknown) => Promise<any>;
 type Question = {id: number; outcome_id: string; kind: string; difficulty: string; prompt: string; options: {id: string; text: string}[]; language_notice?: string | null};
@@ -108,6 +109,7 @@ export default function PracticePanel({api}: {api: Api}) {
         <h4>Explanation</h4><p>{feedback.explanation}</p>
         {!!feedback.rubric.length && <><h4>Marking criteria</h4><ul>{feedback.rubric.map((criterion, number) => <li key={number}>{criterion.criterion || JSON.stringify(criterion)}{typeof criterion.weight === 'number' ? ` (${criterion.weight})` : ''}</li>)}</ul></>}
         {feedback.possible_misconception && <p className="practice-note"><strong>Something to revisit: {feedback.possible_misconception}.</strong> {feedback.misconception_notice}</p>}
+        {feedback.score!==null&&feedback.score<1&&<Recheck key={feedback.id} api={api} questionId={question.id} practiceId={feedback.id}/>}
         <button type="button" className="primary" onClick={next}>{index + 1 < questions.length ? 'Next question' : 'Find more practice'}</button>
       </section>}
     </article> : <div className="practice-empty"><BookOpen size={28}/><p>No approved questions match this topic yet. Try another topic or ask your teacher to add reviewed questions.</p></div>}

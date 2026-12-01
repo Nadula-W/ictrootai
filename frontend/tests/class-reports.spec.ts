@@ -15,6 +15,7 @@ async function reportsWorkspace(page: Page, failOnce = false, failures={roster:t
     else if (path === '/api/classes') data = [{id: 7, name: 'Revision class', grade: 12, code: 'FIXTURE', members: 2}, {id: 8, name: 'New class', grade: 13, code: 'EMPTY', members: 0}];
     else if (path === '/api/curriculum') data = {units: []};
     else if (path === '/api/coverage') data = {outcomes: []};
+    else if (path === '/api/classes/7/teaching-plan') data={learners:2,readiness:'Review prerequisite gaps first',method:'Pending marks are excluded; personal practice is included.',outcomes:[{outcome_id:'binary',text:'Binary place values',accuracy:50,marked:2,pending:1,needs_support:1,insufficient_evidence:2,is_prerequisite:true,correct_rechecks:1,rechecks:1,pending_rechecks:0,patterns:[],action:'Reteach place values before number conversion.'}]};
     else if (path === '/api/classes/7/students') {
       reads.push(path);
       if (failOnce && failures.roster) {status = 503; data = {detail: 'Class report is temporarily unavailable.'};}
@@ -83,4 +84,13 @@ test('report errors can be retried and switching classes clears the prior learne
   await expect(reports).toContainText('No learners have joined this class yet.');
   await expect(reports.getByRole('region', {name: "Maya's progress", exact: true})).toHaveCount(0);
   expect(reads.every(path => /^\/api\/classes\/(7|8)\/students(?:\/(1|5)\/progress)?$/.test(path))).toBeTruthy();
+});
+
+test('teaching priorities show prerequisite gaps and follow-up evidence for class and selected learner',async({page})=>{
+ await reportsWorkspace(page);const plan=page.getByRole('region',{name:'Teaching priorities',exact:true});
+ await expect(plan).toContainText('Whole class: what to teach next');await expect(plan).toContainText('Review prerequisite gaps first');
+ await expect(plan).toContainText('1 learner(s) need support');await expect(plan).toContainText('Rechecks: 1 correct / 1 submitted');
+ await expect(plan).toContainText('Reteach place values before number conversion');
+ await page.getByRole('button',{name:"View Maya's progress",exact:true}).click();await expect(plan).toContainText('This learner: what to teach next');
+ await page.getByRole('combobox',{name:'Report class',exact:true}).selectOption('8');await expect(plan).not.toContainText('Binary place values');
 });

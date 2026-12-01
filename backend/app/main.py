@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
-from . import models as m, ai, assessment_tools, practice, teacher_applications
+from . import models as m, ai, assessment_tools, practice, teacher_applications, learning_support
 from .database import get_db
 from .config import settings
 from .security import current_user, staff, admin, hash_password, verify_password, digest
@@ -25,6 +25,7 @@ from .verification import mark
 app=FastAPI(title='ICTRoot AI',version='0.1.0')
 app.include_router(assessment_tools.router)
 app.include_router(practice.router)
+app.include_router(learning_support.router)
 app.include_router(teacher_applications.router)
 limits={}
 limit_lock=threading.Lock()
@@ -368,7 +369,7 @@ def results(tid:int,user=Depends(current_user),db:DBSession=Depends(get_db)):
     for q in attempt_questions(db,a):
         answer=db.get(m.Answer,(tid,q.id))
         possible=next((o.get('misconception') for o in q.options if o['id']==answer.value),None) if answer.score==0 else None
-        follow=db.scalar(select(m.Question).where(m.Question.outcome_id==q.outcome_id,m.Question.status=='approved',m.Question.id!=q.id))
+        follow=next((other for other in db.scalars(select(m.Question).where(m.Question.outcome_id==q.outcome_id,m.Question.kind==q.kind,m.Question.status=='approved',m.Question.id!=q.id)).all() if learning_support.different(q,other)),None)
         correct_answer=next((o['text'] for o in q.options if o['id']==q.key.get('answer')),None) if q.kind=='mcq' else q.key.get('answer')
         items.append({'question_id':q.id,'prompt':q.prompt,'value':answer.value,'score':answer.score,'key':q.key,'correct_answer':correct_answer,'rubric':q.rubric,'explanation':q.explanation,'reason':answer.reason,'possible_misconception':possible,'misconception_notice':'Possible explanation only; a single answer is insufficient evidence.' if possible else None,'revise':db.get(m.Outcome,q.outcome_id).text,'follow_up':follow.prompt if follow else 'Ask your teacher for another reviewed question on this outcome.'})
     return {'id':tid,'score':sum(x['score'] or 0 for x in items),'total':len(items),'pending':sum(x['score'] is None for x in items),'items':items}
@@ -459,6 +460,11 @@ def generation_readiness(outcome_id:str,user=Depends(staff),db:DBSession=Depends
 def generate_question(data:GenerateInput,response:Response,user=Depends(staff),db:DBSession=Depends(get_db)):
     outcome=db.get(m.Outcome,data.outcome_id)
     if not outcome or not outcome.verified:raise HTTPException(422,'Select a source-verified learning outcome')
+    reference_question=None
+    if data.variant_of:
+        original=learning_support.approved(db,data.variant_of)
+        if original.outcome_id!=outcome.id or original.kind!=data.kind:raise HTTPException(422,'A variant must use the original learning outcome and question format')
+        reference_question=original.prompt
     resources=db.scalars(select(m.Resource).where(m.Resource.outcome_id==outcome.id)).all()
     try:ai.require_generation_setup(db,resources)
     except ai.AISetupError as error:
@@ -472,7 +478,7 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
     # the read connection before slow local inference; do not hold an idle PG
     # transaction across embedding/chat or re-query settings on an expired link.
     db.commit()
-    try:draft=ai.generate(db,data,outcome,resources,selected_model)
+    try:draft=ai.generate(db,data,outcome,resources,selected_model,reference_question)
     except ai.AISetupError as error:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=error.code));db.commit()
         response.status_code=503
