@@ -11,6 +11,7 @@ async function teacher(page:Page,automatic=false){
   else if(path==='/api/coverage')data={outcomes:[]};
   else if(path==='/api/questions'){const follow={...q,id:2,status:automatic?'draft':'approved',prompt:'Convert decimal five to binary.',is_follow_up:automatic};data=automatic?[{...q,status:'draft',follow_up:follow},follow]:[q,follow]}
   else if(path==='/api/questions/1/support')data=null;
+  else if(path==='/api/questions/2/translation')data={original:{...q,id:2,prompt:'Convert decimal five to binary.'},content:null,reviewed:false};
   else if(path==='/api/classes/7/students')data={students:[]};
   else if(path==='/api/classes/7/teaching-plan')data={learners:0,outcomes:[],readiness:'No teacher-defined prerequisites available for this topic',method:'Teacher-defined prerequisites.'};
   if(['POST','PUT','DELETE'].includes(route.request().method())){writes.push({path,body:route.request().postDataJSON()});data={ok:true}}
@@ -28,6 +29,8 @@ test('automatic follow-up replaces the separate setup and is reviewed with its m
  await expect(approve).toBeDisabled();await page.getByRole('checkbox',{name:'I reviewed the main question and follow-up, their answers, explanations and sources',exact:true}).check();await approve.click();
  await expect.poll(()=>writes.filter(w=>w.path==='/api/questions/1/review-pair').length).toBe(1);
  expect(writes.find(w=>w.path==='/api/questions/1/review-pair').body.decision).toBe('approved');
+ await page.getByRole('button',{name:'Sinhala follow-up translation / review',exact:true}).click();
+ await expect(page.getByRole('dialog')).toContainText('Convert decimal five to binary.');
 });
 
 test('teacher records the prerequisite to check before the next concept',async({page})=>{
