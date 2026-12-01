@@ -159,7 +159,7 @@ The extraction records source hash, PDF page and review status. Its 359 candidat
 
 The supplied demo has one source-checked outcome and seven original questions, not past-paper questions. Coverage shows source verification, approved counts, formats, difficulty, Sinhala availability and review dates. No full-syllabus percentage is shown while the official inventory is unverified.
 
-Sinhala display fields have a separate save/review workflow. Preserve English originals, option IDs, code, SQL and symbols. Missing/unreviewed Sinhala text produces a clear English fallback. Navigation is currently English.
+Sinhala questions, options and feedback explanations have a separate save/review workflow. Open **Question bank → Sinhala translation draft / review**, inspect the saved form, save any edits, check the review box and approve with a reason. English originals, option IDs, code, SQL and marking keys remain unchanged. Students see reviewed Sinhala content when Sinhala is selected; missing reviewed content has a clear English fallback. Teachers can preview unreviewed drafts with an explicit review notice. Core navigation, practice controls and feedback labels follow the language preference; original curriculum/source wording and independently authored teaching notes are not automatically translated.
 
 ## Database security and SQL-answer grading
 
