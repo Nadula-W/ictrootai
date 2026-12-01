@@ -57,6 +57,23 @@ def test_recheck_rejects_other_learners_pending_and_unsubmitted_origins(signed,e
     with env() as db:db.get(m.Answer,(91,1)).score=0;db.commit()
     assert client.get('/api/practice/recheck',params=params).status_code==200
 
+def test_logical_number_recheck_uses_new_values_and_deterministic_marking(signed,env):
+    with env() as db:
+        for qid,value in [(6,13),(7,5)]:
+            db.add(m.Question(id=qid,outcome_id='3.1-test',kind='number',difficulty='easy',prompt=f'Convert decimal {value} to binary.',options=[],key={'answer':bin(value)[2:],'base':2},explanation='Sum the place values from right to left.',status='approved',author_id=2,sources=[],rubric=[]))
+        db.commit()
+    client=signed(2,'teacher')
+    assert client.put('/api/questions/6/support',json={'follow_up_id':7,'skill':'Binary place values','teaching_note':'Work from powers of two, subtract each chosen value and check the sum.'}).status_code==200
+    signed();response=client.post('/api/practice/6/submit',json={'value':'1110','request_id':str(uuid4())})
+    assert response.json()['score']==0
+    origin={'source_question_id':6,'source_practice_id':response.json()['id']}
+    lesson=client.get('/api/practice/recheck',params=origin).json()
+    assert lesson['question']['id']==7 and lesson['targeted']
+    assert 'key' not in lesson['question']
+    result=client.post('/api/practice/7/submit',json={**origin,'value':'101','request_id':str(uuid4())})
+    assert result.status_code==200,result.text
+    assert result.json()['score']==1
+
 def test_support_requires_approved_distinct_same_skill_questions_and_teacher(signed,env):
     setup_questions(env);client=signed(2,'teacher')
     data={'follow_up_id':2,'skill':'Binary place values','teaching_note':'Teach place values with a worked contrasting example.'}
@@ -107,3 +124,4 @@ def test_prerequisite_summary_keeps_unknown_evidence_and_rechecks_tentative():
     assert report['readiness']=='Collect prerequisite evidence first'
     assert all(t['accuracy'] is None and t['needs_support']==0 and t['insufficient_evidence']==1 for t in report['outcomes'])
     assert report['outcomes'][0]['pending']+report['outcomes'][1]['pending']==1
+    assert teaching_summary([],[],{},[],edges,'next')['readiness']=='No learners in this report yet'

@@ -92,5 +92,6 @@ test('teaching priorities show prerequisite gaps and follow-up evidence for clas
  await expect(plan).toContainText('1 learner(s) need support');await expect(plan).toContainText('Rechecks: 1 correct / 1 submitted');
  await expect(plan).toContainText('Reteach place values before number conversion');
  await page.getByRole('button',{name:"View Maya's progress",exact:true}).click();await expect(plan).toContainText('This learner: what to teach next');
+ await page.getByRole('button',{name:'Show whole-class priorities',exact:true}).click();await expect(plan).toContainText('Whole class: what to teach next');
  await page.getByRole('combobox',{name:'Report class',exact:true}).selectOption('8');await expect(plan).not.toContainText('Binary place values');
 });

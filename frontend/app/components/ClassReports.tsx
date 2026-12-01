@@ -102,6 +102,7 @@ export default function ClassReports({classes, api}: Props) {
       <label className="class-report-class-picker">Report class<select value={classId} onChange={event => changeClass(event.target.value)}>
         {available.map(classroom => <option key={classroom.id} value={classroom.id}>{classroom.name}{classroom.grade ? ` · Grade ${classroom.grade}` : ''}</option>)}
       </select></label>
+      {studentId&&<button type="button" className="secondary spaced" onClick={()=>setStudentId('')}>Show whole-class priorities</button>}
       <TeachingPlan api={api} classId={classId} studentId={studentId} refreshVersion={revision}/>
       {rosterError ? <div className="class-report-error" role="alert"><p>{rosterError}</p><button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry class report</button></div> : loadingRoster ? <p className="class-report-empty" role="status">Loading class learners…</p> : <>
         <div className="class-report-class-stats" aria-label="Class assessment totals"><p><Users size={17}/><strong>{students.length}</strong> {students.length === 1 ? 'learner' : 'learners'}</p><p><ChartNoAxesCombined size={17}/><strong>{submitted}</strong> submitted assessments</p><p><Clock size={17}/><strong>{pending}</strong> answers awaiting marks</p></div>

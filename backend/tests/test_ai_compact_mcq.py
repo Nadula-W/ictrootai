@@ -6,7 +6,7 @@ from app import ai
 from app.schemas import GenerateInput
 
 
-def run(monkeypatch, content, *, count=4, done_reason='stop'):
+def run(monkeypatch, content, *, count=4, done_reason='stop', reference=None):
     model=ai.settings.ollama_model
     monkeypatch.setattr(ai,'local_models',lambda:[{'name':model}])
     monkeypatch.setattr(ai,'retrieve',lambda *_:[SimpleNamespace(id=21,text='Reviewed binary place values.')])
@@ -19,7 +19,7 @@ def run(monkeypatch, content, *, count=4, done_reason='stop'):
             payloads.append(json)
             return httpx.Response(200,json={'done_reason':done_reason,'message':{'content':jsonlib.dumps(content)}},request=httpx.Request('POST',url))
     monkeypatch.setattr(ai.httpx,'Client',Client)
-    draft=ai.generate(None,GenerateInput(outcome_id='official',option_count=count),SimpleNamespace(id='official',text='Convert decimal to binary.'),[],model)
+    draft=ai.generate(None,GenerateInput(outcome_id='official',option_count=count),SimpleNamespace(id='official',text='Convert decimal to binary.'),[],model,reference)
     return draft,payloads[0]
 
 
@@ -51,3 +51,11 @@ def test_truncated_response_is_never_accepted_as_draft(monkeypatch):
     with pytest.raises(ai.AISetupError,match='No draft was saved') as captured:
         run(monkeypatch,{},done_reason='length')
     assert captured.value.code=='generation_incomplete'
+
+def test_variant_uses_teacher_reference_and_rejects_same_prompt(monkeypatch):
+    content={'prompt':'Which is decimal three in binary?','options':['11','10','01','00'],'answer':'A','explanation':'Three is two plus one.'}
+    _,payload=run(monkeypatch,content,reference='Which is decimal five in binary?')
+    assert 'same reasoning skill' in payload['messages'][0]['content']
+    assert 'Which is decimal five in binary?' in payload['messages'][0]['content']
+    with pytest.raises(ValueError,match='different prompt'):
+        run(monkeypatch,content,reference='WHICH is decimal three in binary?   ')
