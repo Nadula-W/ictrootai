@@ -467,19 +467,24 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
         response.status_code=503
         return {'detail':str(error),'error_code':error.code}
     rate_limit(f'ai:{user.id}',3,60)
-    try:draft=ai.generate(db,data,outcome,resources)
+    selected_model=ai.model_name(db)
+    # All inputs are loaded and sessions retain their values after commit. Return
+    # the read connection before slow local inference; do not hold an idle PG
+    # transaction across embedding/chat or re-query settings on an expired link.
+    db.commit()
+    try:draft=ai.generate(db,data,outcome,resources,selected_model)
     except ai.AISetupError as error:
-        db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status=error.code));db.commit()
+        db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=error.code));db.commit()
         response.status_code=503
         return {'detail':str(error),'error_code':error.code}
     except httpx.TimeoutException:
-        db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status='generation_timeout'));db.commit()
+        db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status='generation_timeout'));db.commit()
         raise HTTPException(503,'Local AI took too long to respond. Wait before trying again, or use manual drafting.')
     except Exception as error:
-        db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status=type(error).__name__));db.commit()
+        db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=type(error).__name__));db.commit()
         raise HTTPException(503,'Generation unavailable or invalid response. Check Ollama, embeddings and reviewed resources. Use manual drafting.')
     q=m.Question(**draft.model_dump(),author_id=user.id,status='draft');db.add(q)
-    db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status='draft_created'));db.commit();return {'id':q.id,'status':'draft'}
+    db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status='draft_created'));db.commit();return {'id':q.id,'status':'draft'}
 
 @app.get('/api/admin/resources')
 def resources(outcome_id:str|None=None,offset:int=Query(default=0,ge=0),user=Depends(staff),db:DBSession=Depends(get_db)):

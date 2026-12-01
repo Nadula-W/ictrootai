@@ -64,8 +64,8 @@ def retrieve(resources, text):
     if not matches: raise AISetupError('insufficient_content','The reviewed notes are not relevant enough to this learning outcome. Add and index suitable teaching material. Manual question drafting remains available.')
     return matches
 
-def generate(db, request, outcome, resources):
-    model=model_name(db)
+def generate(db, request, outcome, resources, selected_model=None):
+    model=selected_model if selected_model is not None else model_name(db)
     if not model_installed(model,local_models()): raise AISetupError('instruction_model_missing','Selected local instruction model is unavailable. Choose an installed local model. Use manual drafting meanwhile.')
     context=retrieve(resources,outcome.text+' '+request.difficulty+' '+request.kind)
     schema=QuestionDraft.model_json_schema()

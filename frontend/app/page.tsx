@@ -18,7 +18,9 @@ class ApiError extends Error {
 }
 async function api(path:string,method='GET',body?:unknown){
  const res=await fetch('/api'+path,{method,credentials:'same-origin',headers:body instanceof FormData?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:body instanceof FormData?body:JSON.stringify(body)});
- const data=await res.json().catch(()=>({detail:'Service unavailable. Check that the backend is running.'}));
+ let data:any;
+ try{data=await res.json()}
+ catch{throw new ApiError(path==='/ai/generate'?'The AI request was interrupted before a response arrived. Generation may still finish. Check Question bank before trying again.':`The request returned an unreadable server response (HTTP ${res.status}). Retry shortly.`,0,res.status)}
  if(!res.ok)throw new ApiError(typeof data.detail==='string'?data.detail:data.detail?.message|| (Array.isArray(data.detail)?data.detail.map((item:Row)=>item.msg).join('; '):'The request could not be completed.'),Number(res.headers.get('Retry-After')||0),res.status);return data;
 }
 const icons:Record<string,typeof BookOpen>={Overview:LayoutDashboard,'My classes':GraduationCap,Assessments:ClipboardList,'Learning progress':ChartNoAxesCombined,'Recommended practice':Target,'Revision history':Clock,Curriculum:BookOpen,'Question bank':Layers,Submissions:ClipboardList,Administration:Settings,'Teaching resources':BookOpen,'Teacher approvals':ShieldCheck,Profile:Globe};

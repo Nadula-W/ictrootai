@@ -62,3 +62,23 @@ test('rate-limited generation displays and respects retry delay',async({page})=>
  await expect(page.getByRole('button',{name:/Try again in \d+s/})).toBeDisabled();
  expect(calls).toHaveLength(1);
 });
+
+test('a plain proxy error explains interruption without claiming the backend is stopped',async({page})=>{
+ await questionBank(page,'ready');let attempts=0;
+ await page.route('**/api/ai/generate',async route=>{attempts++;await route.fulfill({status:500,contentType:'text/plain',body:'Internal Server Error'})});
+ await page.getByLabel('Learning outcome').selectOption('verified');
+ await page.getByRole('button',{name:'Generate local AI draft',exact:true}).click();
+ const alert=page.locator('.alert[role="alert"]');
+ await expect(alert).toContainText('Generation may still finish');
+ await expect(alert).toContainText('Check Question bank');
+ await expect(alert).not.toContainText('backend is running');
+ expect(attempts).toBe(1);
+});
+
+test('structured model errors retain their specific explanation',async({page})=>{
+ await questionBank(page,'ready');
+ await page.route('**/api/ai/generate',async route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'The selected local model needs more available memory.'})}));
+ await page.getByLabel('Learning outcome').selectOption('verified');
+ await page.getByRole('button',{name:'Generate local AI draft',exact:true}).click();
+ await expect(page.locator('.alert[role="alert"]')).toHaveText(/The selected local model needs more available memory/);
+});

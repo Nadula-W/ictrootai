@@ -138,6 +138,8 @@ def test_real_generation_attempts_are_still_limited_and_stay_drafts(signed, env,
     )
     calls = []
     def generated(*args):
+        assert not args[0].in_transaction(), 'Local inference must not hold a database transaction'
+        assert args[4] == ai.settings.ollama_model
         calls.append(True)
         return draft
     monkeypatch.setattr(ai, 'generate', generated)
