@@ -7,7 +7,7 @@ from test_generation_readiness import resource,OUTCOME
 def generate_pair(client,env,monkeypatch):
     rid=resource(env)
     first=QuestionDraft(outcome_id=OUTCOME,kind='mcq',difficulty='medium',prompt='Which binary number is decimal three?',options=[{'id':k,'text':v} for k,v in zip('ABCD',['11','10','01','00'])],key={'answer':'A'},explanation='Three is two plus one. Start place values at one on the right.',sources=[rid])
-    second=first.model_copy(update={'prompt':'Which binary number is decimal five?','options':[{'id':k,'text':v} for k,v in zip('ABCD',['101','100','110','111'])]})
+    second=QuestionDraft.model_validate({**first.model_dump(),'prompt':'Which binary number is decimal five?','options':[{'id':k,'text':v} for k,v in zip('ABCD',['101','100','110','111'])]})
     monkeypatch.setattr(ai,'require_generation_setup',lambda *_:None)
     monkeypatch.setattr(ai,'generate',lambda *args:(first,second))
     result=client.post('/api/ai/generate',json={'outcome_id':OUTCOME})
@@ -35,6 +35,7 @@ def test_automatic_pair_is_draft_reserved_and_approved_atomically(signed,env,mon
     assert client.post('/api/assessments',json={'title':'Reserved follow-up','class_id':1,'duration':10,'question_ids':[fid]}).status_code==422
     signed()
     assert fid not in [q['id'] for q in client.get('/api/practice').json()['questions']]
+    assert client.post(f'/api/practice/{fid}/submit',json={'value':'A','request_id':str(uuid4())}).status_code==422
     response=client.post(f'/api/practice/{qid}/submit',json={'value':'B','request_id':str(uuid4())}).json()
     lesson=client.get('/api/practice/recheck',params={'source_question_id':qid,'source_practice_id':response['id']}).json()
     assert lesson['question']['id']==fid and lesson['targeted']

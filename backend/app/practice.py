@@ -234,6 +234,8 @@ def submit_practice(question_id: int, data: PracticeSubmission, user=Depends(stu
     question = db.scalar(select(m.Question).join(m.Outcome, m.Outcome.id == m.Question.outcome_id).where(m.Question.id == question_id, m.Question.status == 'approved', m.Outcome.verified == True))
     if not question:
         raise HTTPException(404, 'Approved practice question not found')
+    if data.source_question_id is None and db.scalar(select(m.QuestionSupport.question_id).where(m.QuestionSupport.follow_up_id==question_id,m.QuestionSupport.auto_generated==True).limit(1)):
+        raise HTTPException(422,'This follow-up is reserved for a recheck after its original question')
     origin=support.validate_origin(db,user,data)
     if origin:
         selected,_=support.candidate(db,user,origin)
