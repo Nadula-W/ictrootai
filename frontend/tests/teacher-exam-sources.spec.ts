@@ -38,3 +38,17 @@ test('administrator sees teacher approvals while approved teachers have resource
  await workspace(page,'admin');await expect(page.getByRole('heading',{name:'Teacher approvals',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Teaching resources',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Accept teacher',exact:true})).toBeDisabled();
  await page.getByRole('textbox',{name:'Decision reason',exact:true}).fill('School credentials checked');await page.getByRole('button',{name:'Accept teacher',exact:true}).click();
 });
+
+test('an AI timeout stops exam progress without retrying the ten-question batch',async({page})=>{
+ await workspace(page);let calls=0;
+ await page.route('**/api/ai/generate',async route=>{calls++;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Local AI took too long to respond. Wait before trying again, or use manual drafting.'})})});
+ await page.getByRole('button',{name:/^Assessments/}).first().click();await page.getByRole('button',{name:'Create assessment',exact:true}).click();
+ const dialog=page.getByRole('dialog');await dialog.getByRole('radio',{name:'Generate with AI',exact:true}).check();
+ await dialog.getByRole('spinbutton',{name:'Number of questions',exact:true}).fill('10');
+ await dialog.locator('summary').filter({hasText:'Filter by learning outcomes'}).click();await dialog.getByRole('checkbox',{name:/Verified conversion outcome/}).check();
+ await dialog.getByRole('button',{name:'Generate AI questions',exact:true}).click();
+ await expect(dialog.getByRole('alert')).toContainText('Local AI took too long');
+ await expect(dialog.getByRole('status')).toHaveText('Generation stopped. Any completed drafts are retained below.');
+ await expect(dialog.getByRole('button',{name:'Generate AI questions',exact:true})).toBeEnabled();
+ await expect(dialog.getByText(/Generating question/)).toHaveCount(0);expect(calls).toBe(1);
+});
