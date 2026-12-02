@@ -125,7 +125,32 @@ cd /d E:\ictrootai\backend
 
 Progress and revision history come from submitted answers. Descriptive marks stay pending until teacher review. Distractor feedback indicates a possible misconception; one wrong answer is insufficient evidence of a persistent weakness.
 
-## Groq question generation (default)
+## Local testing and Lightsail hosting
+
+Both providers are supported independently. Choose the provider in each machine's private backend environment; restart the backend after changing it. No code changes or automatic provider fallback are needed.
+
+For **local testing**, use these values in `backend/.env` and start the installed Ollama service:
+
+```dotenv
+AI_PROVIDER=ollama
+OLLAMA_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b-instruct
+EMBEDDING_MODEL=embeddinggemma
+```
+
+For **Lightsail**, use separate server environment values:
+
+```dotenv
+AI_PROVIDER=groq
+GROQ_API_KEY=YOUR_PRIVATE_GROQ_KEY
+GROQ_MODEL=openai/gpt-oss-120b
+ENVIRONMENT=production
+SECURE_COOKIES=true
+```
+
+Lightsail runs Next.js and FastAPI; Groq runs inference and Supabase stores application data. No Ollama service, model downloads, GPU or embedding model is required on Lightsail. Configure HTTPS and keep FastAPI behind the same-origin frontend/proxy. Keep database and Groq credentials on the server; never copy the complete local development `.env` into a public artifact. This provider configuration does not deploy or verify the VPS.
+
+## Groq question generation
 
 Create your own key at [Groq Console](https://console.groq.com/keys). Save it once in the ignored **backend/.env**:
 
