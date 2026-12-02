@@ -451,6 +451,8 @@ def export(user=Depends(staff),db:DBSession=Depends(get_db)):
 
 @app.get('/api/admin/ai')
 def ai_status(user=Depends(staff),db:DBSession=Depends(get_db)):
+    if settings.ai_provider=='groq':
+        return {'provider':'groq','configured':ai.groq_provider.configured(),'connected':False,'models':list(ai.groq_provider.MODELS),'selected':ai.model_name(db),'embedding_available':False,'retrieval':'reviewed outcome excerpts ranked by keywords','message':'API key configured; connection is checked during generation.' if ai.groq_provider.configured() else 'Add GROQ_API_KEY to backend/.env and restart the backend.'}
     try:
         models=ai.local_models();return {'connected':True,'models':[m['name'] for m in models],'selected':ai.model_name(db),'embedding_model':settings.embedding_model,'embedding_available':ai.model_installed(settings.embedding_model,models)}
     except Exception:return {'connected':False,'models':[],'selected':ai.model_name(db),'embedding_available':False,'message':'Ollama unavailable. Approved questions and deterministic marking remain usable.'}
@@ -460,12 +462,15 @@ class ModelInput(BaseModel):
 
 @app.put('/api/admin/ai')
 def configure_model(data:ModelInput,user=Depends(staff),db:DBSession=Depends(get_db)):
-    try:names=[x['name'] for x in ai.local_models()]
-    except Exception:raise HTTPException(503,'Ollama unavailable')
-    if data.model not in names:raise HTTPException(422,'Choose an installed local model')
-    row=db.get(m.AppSetting,'ollama_model')
+    if settings.ai_provider=='groq':names=ai.groq_provider.MODELS
+    else:
+        try:names=[x['name'] for x in ai.local_models()]
+        except Exception:raise HTTPException(503,'Ollama unavailable')
+    if data.model not in names:raise HTTPException(422,'Choose an available model')
+    setting_key='groq_model' if settings.ai_provider=='groq' else 'ollama_model'
+    row=db.get(m.AppSetting,setting_key)
     if row:row.value=data.model
-    else:db.add(m.AppSetting(key='ollama_model',value=data.model))
+    else:db.add(m.AppSetting(key=setting_key,value=data.model))
     db.commit();return {'selected':data.model}
 
 @app.get('/api/ai/readiness')
@@ -478,7 +483,8 @@ def generation_readiness(outcome_id:str,user=Depends(staff),db:DBSession=Depends
     response={'outcome_id':outcome_id,'reviewed_resources':len(reviewed),'indexed_resources':sum(bool(r.embedding) and r.embedding_model==settings.embedding_model for r in reviewed)}
     try:ai.require_generation_setup(db,resources)
     except ai.AISetupError as error:return {**response,'ready':False,'code':error.code,'message':str(error)}
-    return {**response,'ready':True,'code':'ready','message':'Local models and reviewed resource index are available. Generated questions will still need teacher approval.'}
+    message='Groq API key and reviewed sources are configured. Connection is checked during generation. Drafts still need teacher approval.' if settings.ai_provider=='groq' else 'Local models and reviewed resource index are available. Generated questions will still need teacher approval.'
+    return {**response,'ready':True,'code':'ready','provider':settings.ai_provider,'message':message}
 
 @app.post('/api/ai/generate')
 def generate_question(data:GenerateInput,response:Response,user=Depends(staff),db:DBSession=Depends(get_db)):
@@ -494,7 +500,8 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
     except ai.AISetupError as error:
         # Setup checks perform no inference and must not consume the inference limit.
         db.add(m.GenerationLog(model=ai.model_name(db),outcome_id=outcome.id,status=error.code));db.commit()
-        response.status_code=503
+        response.status_code=error.status_code
+        if error.retry_after:response.headers['Retry-After']=str(error.retry_after)
         return {'detail':str(error),'error_code':error.code}
     rate_limit(f'ai:{user.id}',3,60)
     selected_model=ai.model_name(db)
@@ -508,14 +515,15 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
         else:draft,follow=generated
     except ai.AISetupError as error:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=error.code));db.commit()
-        response.status_code=503
+        response.status_code=error.status_code
+        if error.retry_after:response.headers['Retry-After']=str(error.retry_after)
         return {'detail':str(error),'error_code':error.code}
     except httpx.TimeoutException:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status='generation_timeout'));db.commit()
         raise HTTPException(503,'Local AI took too long to respond. Wait before trying again, or use manual drafting.')
     except Exception as error:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=type(error).__name__));db.commit()
-        raise HTTPException(503,'Generation unavailable or invalid response. Check Ollama, embeddings and reviewed resources. Use manual drafting.')
+        raise HTTPException(503,'Generation unavailable or invalid response. Check AI status and reviewed sources. Neither draft was saved. Use manual drafting.')
     q=m.Question(**draft.model_dump(),author_id=user.id,status='draft');db.add(q)
     follow_question=None
     if follow:
@@ -562,6 +570,7 @@ def review_resource(rid:int,data:Decision,user=Depends(staff),db:DBSession=Depen
 
 @app.post('/api/admin/resources/{rid}/index')
 def index_resource(rid:int,user=Depends(staff),db:DBSession=Depends(get_db)):
+    if settings.ai_provider=='groq':raise HTTPException(409,'Groq uses reviewed outcome excerpts. Local embeddings are not required.')
     rate_limit(f'index:{user.id}',10)
     r=db.get(m.Resource,rid)
     if not r or not r.reviewed:raise HTTPException(422,'Review resource before indexing')

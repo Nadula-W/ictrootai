@@ -8,7 +8,7 @@ This repository is separate from MathRoot. Work only here. Never copy credential
 - `backend/app/main.py`: FastAPI endpoints, server authorization and transaction boundaries.
 - `models.py`, `database.py`, `schemas.py`: SQLAlchemy schema, bounded PostgreSQL pooling and Pydantic contracts. **Supabase PostgreSQL is the only application database. Do not restore a SQLite storage fallback.**
 - `security.py`: scrypt passwords and opaque sessions. Roles come from PostgreSQL, never client input. Supabase storage does not imply Supabase Auth.
-- `ai.py`: loopback Ollama, readiness checks, validated drafts and retrieval from reviewed resource embeddings. No student data in AI prompts/logs.
+- `ai.py`: Groq generation (explicitly authorized by the user on 2026-12-02), readiness checks and validated drafts grounded in reviewed outcome-linked resources. Optional loopback Ollama remains supported. No student data in AI prompts/logs.
 - `verification.py`: deterministic marking; no eval or untrusted Python. SQL-answer marking deliberately uses an isolated in-memory SQLite exercise database with a restricted authorizer and instruction budget. It is never application storage.
 - `curriculum/`: official NIE PDF and explicitly unverified extraction. Outcome IDs are application IDs, not NIE-issued IDs.
 - `backend/migrations/`: immutable Alembic revisions. Add a new revision; never rewrite an applied one.
@@ -55,7 +55,7 @@ Never put actual passwords in tracked files or printed output. Tests require exp
 - Enforce class ownership/student membership. Keep save/submit ordering and duplicate-submission protection transactional.
 - Descriptive scores remain pending until teacher review. AI confidence is not proof.
 - Never execute student SQL/Python against application PostgreSQL. Keep the exercise grader isolated.
-- Never use external AI endpoints/cloud-backed Ollama models or download models automatically.
+- Groq's official HTTPS API is the only authorized external AI endpoint. Keep its key server-side and send only reviewed resource excerpts and question-authoring instructions, never student identities, answers or performance. Do not add other external AI providers, cloud-backed Ollama models, automatic paid fallbacks or automatic model downloads without explicit user authorization.
 - Preserve English originals and technical identifiers in Sinhala translations. Unreviewed text never appears as reviewed content.
 - Keep credentials server-side, TLS enabled, pools bounded and browser roles denied. Do not grant broad Data API privileges to solve a server-connection problem.
 - Keep `.env`, databases, backups, sessions, local passwords and dependency directories untracked.

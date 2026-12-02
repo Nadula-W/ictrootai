@@ -69,3 +69,16 @@ test('exam reviews the generated pair but assigns only its main question',async(
  expect(writes.find(w=>w.path==='/api/assessments').body.question_ids).toEqual([2]);
  expect(writes.filter(w=>w.path==='/api/ai/generate')).toHaveLength(1);
 });
+
+test('Groq quota stops a batch without an automatic retry',async({page})=>{
+ await workspace(page);let calls=0;
+ await page.route('**/api/ai/generate',async route=>{calls++;await route.fulfill({status:429,headers:{'Retry-After':'1'},contentType:'application/json',body:JSON.stringify({detail:'Groq usage limit reached. Retry later.',error_code:'groq_rate_limit'})})});
+ await page.getByRole('button',{name:/^Assessments/}).first().click();await page.getByRole('button',{name:'Create assessment',exact:true}).click();
+ const dialog=page.getByRole('dialog');await dialog.getByRole('radio',{name:'Generate with AI',exact:true}).check();
+ await dialog.getByRole('spinbutton',{name:'Number of questions',exact:true}).fill('10');
+ await dialog.locator('summary').filter({hasText:'Filter by learning outcomes'}).click();await dialog.getByRole('checkbox',{name:/Verified conversion outcome/}).check();
+ await dialog.getByRole('button',{name:'Generate AI questions',exact:true}).click();
+ await expect(dialog.getByRole('alert')).toContainText('Groq usage limit reached');
+ await expect(dialog.getByRole('status')).toContainText('Generation stopped');
+ await page.waitForTimeout(1500);expect(calls).toBe(1);
+});

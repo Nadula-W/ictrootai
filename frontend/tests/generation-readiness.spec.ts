@@ -31,7 +31,7 @@ test('unverified outcome explains source review and disables generation',async({
  const calls=await questionBank(page);
  await page.getByLabel('Learning outcome').selectOption('unverified');
  await expect(page.getByRole('status')).toContainText('has not been checked');
- await expect(page.getByRole('button',{name:'Generate local AI draft',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Generate AI drafts',exact:true})).toBeDisabled();
  expect(calls).toHaveLength(0);
 });
 
@@ -39,7 +39,7 @@ test('missing search model is named before a generation request',async({page})=>
  const calls=await questionBank(page);
  await page.getByLabel('Learning outcome').selectOption('verified');
  await expect(page.getByRole('status')).toContainText("'embeddinggemma' is not installed");
- await expect(page.getByRole('button',{name:'Generate local AI draft',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Generate AI drafts',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Refresh AI status',exact:true}).click();
  await expect(page.getByRole('status')).toContainText("'embeddinggemma' is not installed");
  expect(calls).toHaveLength(0);
@@ -48,7 +48,7 @@ test('missing search model is named before a generation request',async({page})=>
 test('ready setup permits generation and retains teacher-review notice',async({page})=>{
  const calls=await questionBank(page,'ready');
  await page.getByLabel('Learning outcome').selectOption('verified');
- const generate=page.getByRole('button',{name:'Generate local AI draft',exact:true});
+ const generate=page.getByRole('button',{name:'Generate AI drafts',exact:true});
  await expect(generate).toBeEnabled();await generate.click();
  await expect(page.getByText('Question and follow-up drafts created. Review both answers, explanations and sources.',{exact:true})).toBeVisible();
  expect(calls).toHaveLength(1);
@@ -57,7 +57,7 @@ test('ready setup permits generation and retains teacher-review notice',async({p
 test('rate-limited generation displays and respects retry delay',async({page})=>{
  const calls=await questionBank(page,'ready',true);
  await page.getByLabel('Learning outcome').selectOption('verified');
- await page.getByRole('button',{name:'Generate local AI draft',exact:true}).click();
+ await page.getByRole('button',{name:'Generate AI drafts',exact:true}).click();
  await expect(page.locator('.alert[role="alert"]')).toContainText('Try again in 5 seconds');
  await expect(page.getByRole('button',{name:/Try again in \d+s/})).toBeDisabled();
  expect(calls).toHaveLength(1);
@@ -67,7 +67,7 @@ test('a plain proxy error explains interruption without claiming the backend is 
  await questionBank(page,'ready');let attempts=0;
  await page.route('**/api/ai/generate',async route=>{attempts++;await route.fulfill({status:500,contentType:'text/plain',body:'Internal Server Error'})});
  await page.getByLabel('Learning outcome').selectOption('verified');
- await page.getByRole('button',{name:'Generate local AI draft',exact:true}).click();
+ await page.getByRole('button',{name:'Generate AI drafts',exact:true}).click();
  const alert=page.locator('.alert[role="alert"]');
  await expect(alert).toContainText('Generation may still finish');
  await expect(alert).toContainText('Check Question bank');
@@ -79,6 +79,14 @@ test('structured model errors retain their specific explanation',async({page})=>
  await questionBank(page,'ready');
  await page.route('**/api/ai/generate',async route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'The selected local model needs more available memory.'})}));
  await page.getByLabel('Learning outcome').selectOption('verified');
- await page.getByRole('button',{name:'Generate local AI draft',exact:true}).click();
+ await page.getByRole('button',{name:'Generate AI drafts',exact:true}).click();
  await expect(page.locator('.alert[role="alert"]')).toHaveText(/The selected local model needs more available memory/);
+});
+
+test('Groq missing key is actionable and disables generation',async({page})=>{
+ await questionBank(page,'ready');
+ await page.route('**/api/ai/readiness?*',async route=>route.fulfill({contentType:'application/json',body:JSON.stringify({ready:false,code:'groq_key_missing',message:'Add GROQ_API_KEY to backend/.env, then restart the backend.'})}));
+ await page.getByLabel('Learning outcome').selectOption('verified');
+ await expect(page.getByRole('status')).toContainText('GROQ_API_KEY');
+ await expect(page.getByRole('button',{name:'Generate AI drafts',exact:true})).toBeDisabled();
 });

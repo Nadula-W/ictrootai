@@ -7,7 +7,7 @@
 
 Demo passwords are private. Use the password saved during seeding, or reset the development demo accounts with `python -m app.reset_demo_password`. Never publish live passwords in this file.
 
-A Sri Lankan A/L ICT learning and assessment application with a Next.js frontend, FastAPI backend, **Supabase PostgreSQL application database**, and local Ollama AI. The application has no SQLite storage fallback.
+A Sri Lankan A/L ICT learning and assessment application with a Next.js frontend, FastAPI backend, **Supabase PostgreSQL application database**, and Groq question generation (optional offline Ollama). The application has no SQLite storage fallback.
 
 **The 2017 source catalogue has been checked:** 14 units, 82 competency levels and 368 explicit learning outcomes, including nine IoT outcomes omitted by the old extraction. All original candidate IDs are preserved. Source verification is separate from question coverage: the existing bank has seven demonstration questions, and a later examination year's applicability is not yet officially confirmed. See [the curriculum audit](curriculum/README.md) and [implementation status](IMPLEMENTATION_STATUS.md).
 
@@ -31,17 +31,17 @@ cd /d E:\ictrootai\frontend
 npm run dev
 ```
 
-Open **http://localhost:3000**. API documentation is at **http://127.0.0.1:8000/docs**. Keep both terminals open; Ctrl+C stops each service. Ollama uses **http://127.0.0.1:11434**.
+Open **http://localhost:3000**. API documentation is at **http://127.0.0.1:8000/docs**. Keep both terminals open; Ctrl+C stops each service. Groq needs an internet connection and a private backend API key; Ollama is optional.
 
 Teachers can save an assessment draft and publish it later from **Assessments → Publish assessment**. **Edit as new draft** copies an approved question into a new draft while preserving its original. **My classes** contains class and individual learner reports. Students can use **Recommended practice** for saved feedback and revision suggestions. Select Sinhala in **Profile** or the language control for core navigation and editor labels; question translations still require separate review and otherwise fall back to English.
 
-Teachers manage source notes, resource review/indexing and local AI in **Teaching resources**. In **Create assessment**, choose **Question bank**, **Generate with AI**, or **Mix bank + AI**. Select the learning outcomes and counts, generate drafts, check their answers and sources, and approve them before saving or publishing the exam. AI failures preserve saved drafts and never substitute unreviewed questions. New teachers select the teacher account type at registration or request access in Profile; the administrator's workspace accepts or declines those applications.
+Teachers manage source notes, resource review and AI settings in **Teaching resources**. In **Create assessment**, choose **Question bank**, **Generate with AI**, or **Mix bank + AI**. Select the learning outcomes and counts, generate drafts, check their answers and sources, and approve them before saving or publishing the exam. AI failures preserve saved drafts and never substitute unreviewed questions. New teachers select the teacher account type at registration or request access in Profile; the administrator's workspace accepts or declines those applications.
 
 The shared NIE reference library is installed for **all 368 official learning outcomes**, including 3.2 character representation. Teachers do not need to upload notes for those outcomes. Select a topic and refresh AI status; browse its source passages in Teaching resources. Additional class material is optional. This is source/index coverage, not a claim that every topic already has approved questions or that the local instruction model has enough RAM to generate them. See [reference-library recovery instructions](curriculum/README.md#shared-official-reference-library).
 
 ## First-time setup
 
-Install Node.js 24 LTS, Python 3.13 and Ollama for Windows. Commands below use Command Prompt and a project-local virtual environment.
+Install Node.js 24 LTS and Python 3.13. Ollama is optional for offline generation. Commands below use Command Prompt and a project-local virtual environment.
 
 ```cmd
 cd /d E:\ictrootai\backend
@@ -125,9 +125,30 @@ cd /d E:\ictrootai\backend
 
 Progress and revision history come from submitted answers. Descriptive marks stay pending until teacher review. Distractor feedback indicates a possible misconception; one wrong answer is insufficient evidence of a persistent weakness.
 
-## Local Ollama AI
+## Groq question generation (default)
 
-The model discovered during original setup was **qwen3:4b-instruct**, which writes drafts. **EmbeddingGemma** supplies embeddings used to find relevant reviewed teaching passages.
+Create your own key at [Groq Console](https://console.groq.com/keys). Save it once in the ignored **backend/.env**:
+
+```dotenv
+AI_PROVIDER=groq
+GROQ_API_KEY=YOUR_PRIVATE_GROQ_KEY
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_TIMEOUT=120
+```
+
+Restart the backend after editing `.env`. Open **Teaching resources** to see whether the key is configured and choose `openai/gpt-oss-120b` or `openai/gpt-oss-20b`. A configured key is not proof of a successful connection; authentication and quota are checked during generation. Never put the key in frontend configuration or chat.
+
+In **Question bank**, select a verified outcome and choose **Generate AI drafts**. One Groq request produces the question and a different follow-up. Both are validated and saved atomically as drafts; neither is automatically approved. The exam builder supports bank questions, AI questions or a mixture. Sinhala translations still need separate teacher review.
+
+Groq receives authoring instructions, the selected curriculum outcome and at most three reviewed source excerpts (6,400 characters total). Sources stay restricted to that outcome and are ranked by keyword overlap. This mode does not require Ollama or embeddings and does not claim semantic search confidence. Existing vectors remain available for offline mode. Student answers, identities, scores and sessions are excluded from inference requests.
+
+The server calls only Groq's official HTTPS endpoint, with strict structured output and a bounded response budget. There are no automatic provider fallbacks or automatic retries on Groq quota errors. Your account's [Groq rate limits](https://console.groq.com/docs/rate-limits) apply; the application cannot enforce the billing settings in your Groq account. Approved questions remain usable while generation is unavailable and PostgreSQL is reachable.
+
+Implementation references: [structured outputs](https://console.groq.com/docs/structured-outputs), [GPT-OSS reasoning controls](https://console.groq.com/docs/reasoning). No Groq SDK or additional runtime dependency is required.
+
+## Optional offline Ollama AI
+
+To use the existing offline path, set `AI_PROVIDER=ollama` in `backend/.env` and restart the backend. This mode requires locally installed instruction and embedding models. The model discovered during original setup was **qwen3:4b-instruct**, which writes drafts. **EmbeddingGemma** supplies embeddings used to find relevant reviewed teaching passages.
 
 Start the Ollama Windows app. Check the local service without downloading models:
 
@@ -145,7 +166,7 @@ ollama pull embeddinggemma
 
 Downloads never occur automatically. The 2026-11-15 diagnosis found the instruction model available, the embedding model missing and the reviewed demo note unindexed. See implementation status for later verification.
 
-After installing the embedding model, sign in as administrator, open **Administration → Learning resources**, review the relevant note and click **Create local embedding**. Return to Question bank, select a **Verified:** outcome and click **Refresh AI status**. The UI explains missing prerequisites before enabling generation. Setup-only failures do not consume inference quota; actual generation attempts remain rate-limited.
+After installing the embedding model, sign in as an approved teacher, open **Teaching resources → Learning resources**, review the relevant note and click **Create local embedding**. Return to Question bank, select a **Verified:** outcome and click **Refresh AI status**. The UI explains missing prerequisites before enabling generation. Setup-only failures do not consume inference quota; actual generation attempts remain rate-limited.
 
 Vectors are stored with source chunks in PostgreSQL and searched locally by cosine similarity for the selected outcome. Changing models requires reindexing. Only reviewed chunks with current-model vectors are retrieved. Generated questions remain drafts until teacher approval. No student details or answers are sent to AI; cloud-backed Ollama models are excluded.
 

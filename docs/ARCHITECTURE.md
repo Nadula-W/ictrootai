@@ -1,6 +1,6 @@
 # Architecture and trust boundaries
 
-The browser speaks to same-origin `/api`; Next.js forwards requests to FastAPI. FastAPI owns authentication, authorization, answer-key filtering, assessment timing and transactions. **Supabase PostgreSQL is the only application database.** SQLAlchemy uses a private psycopg connection configured in `backend/.env`; no SQLite application-storage fallback exists. Ollama stays loopback-only.
+The browser speaks to same-origin `/api`; Next.js forwards requests to FastAPI. FastAPI owns authentication, authorization, answer-key filtering, assessment timing and transactions. **Supabase PostgreSQL is the only application database.** SQLAlchemy uses a private psycopg connection configured in `backend/.env`; no SQLite application-storage fallback exists. Groq is the default inference provider; optional Ollama stays loopback-only.
 
 ## Persistent schema and connections
 
@@ -30,11 +30,15 @@ Fixtures accept bounded CREATE TABLE/INSERT statements. ATTACH/DETACH/PRAGMA/vir
 
 ## Content and AI lifecycle
 
-PDF extraction produces unverified outcomes. Administrators compare wording, mappings and pages with the official source. Uploaded passages become unreviewed chunks, then reviewed notes, then locally indexed embeddings. Retrieval uses matching-outcome reviewed chunks with current-model vectors and a relevance threshold.
+PDF extraction produces unverified outcomes. Teachers compare wording, mappings and pages with the official source. Uploaded passages start unreviewed. Generation requires a verified outcome and reviewed source text linked to that outcome.
 
-Question bank checks readiness before generation: verified outcome, local models, reviewed material and a current index. Setup-only failures do not spend inference quota; actual attempts remain limited and include retry guidance.
+Groq is explicitly authorized by the user (2026-12-02). `AI_PROVIDER=groq` sends authoring instructions and bounded reviewed source excerpts to the fixed `https://api.groq.com/openai/v1/chat/completions` endpoint. The private server-side key never enters browser responses or logs. Student identities, responses, scores and sessions do not enter prompts. No tools, arbitrary destinations, redirects, automatic retries or alternative providers are enabled.
 
-Schema-constrained local generation creates a draft with sources. Teacher approval enables assessment use. Provenance alone is not proof of correctness. Student data stays out of prompts/logs, and the model cannot modify DB records. Sinhala drafts have independent review status while English originals remain preserved.
+Groq retrieval ranks only selected-outcome reviewed passages by keyword overlap, deduplicates excerpts and bounds the context to three excerpts/6,400 characters. It requires no embeddings or local models. This is keyword retrieval, not semantic relevance verification. `AI_PROVIDER=ollama` retains the existing reviewed-vector/cosine-threshold path and rejects cloud-backed models. Stored vectors are preserved.
+
+Readiness checks configuration without inference. A configured Groq key does not prove authentication, network connectivity or remaining quota. Actual generation performs those checks, while setup-only failures do not spend application inference quota. Quota errors retain HTTP 429 and Retry-After but stop exam batches without automatically retrying.
+
+One strict structured-output request creates a main question and a different follow-up. Pydantic validation supplies trusted metadata and source IDs, checks formats and rejects identical prompts. Both drafts save atomically and require teacher review. Reviewed source material and valid JSON are not proof that an answer is correct. Sinhala translations retain independent review status and preserve English originals. PostgreSQL transactions are released before slow inference.
 
 ## Legacy migration and tests
 

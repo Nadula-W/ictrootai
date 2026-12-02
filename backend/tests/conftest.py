@@ -4,6 +4,8 @@ TEST_DATABASE_URL is deliberately separate from the application's DATABASE_URL.
 Without it, integration tests are skipped instead of creating a SQLite substitute.
 """
 import os
+# Legacy local-provider tests are explicit; production defaults to Groq.
+os.environ.setdefault('AI_PROVIDER','ollama')
 import re
 import uuid
 import pytest

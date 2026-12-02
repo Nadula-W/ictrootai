@@ -1,11 +1,15 @@
 import math
 import json
+import re
+from types import SimpleNamespace
+from collections import Counter
 import httpx
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from .config import settings
 from .models import AppSetting
 from .schemas import QuestionDraft
+from . import groq_provider
 
 class CompactMCQ(BaseModel):
     """Only authoring content belongs in inference; metadata is server-owned."""
@@ -15,10 +19,24 @@ class CompactMCQ(BaseModel):
     answer: Literal['A','B','C','D','E']
     explanation: str=Field(min_length=5,max_length=800)
 
+class MarkingPoint(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    criterion:str=Field(min_length=5,max_length=500)
+    marks:float=Field(gt=0,le=100)
+    expected_elements:list[str]=Field(max_length=10)
+
+class CompactWritten(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    prompt:str=Field(min_length=5,max_length=3000)
+    answer:str=Field(min_length=5,max_length=2000)
+    explanation:str=Field(min_length=5,max_length=2000)
+    rubric:list[MarkingPoint]=Field(min_length=1,max_length=8)
+
 class AISetupError(ValueError):
     """Only application-authored, safe setup messages may be exposed to users."""
-    def __init__(self, code, message):
+    def __init__(self, code, message, status_code=503,retry_after=0):
         self.code=code
+        self.status_code=status_code;self.retry_after=retry_after
         super().__init__(message)
 
 def model_installed(name, models):
@@ -27,6 +45,11 @@ def model_installed(name, models):
     return any((m['name'] if ':' in m['name'] else m['name']+':latest')==canonical for m in models)
 
 def require_generation_setup(db, resources):
+    if settings.ai_provider=='groq':
+        if not groq_provider.configured():raise AISetupError('groq_key_missing','Add GROQ_API_KEY to backend/.env, then restart the backend. Create a free key at console.groq.com/keys. Keep it out of chat.')
+        if model_name(db) not in groq_provider.MODELS:raise AISetupError('groq_model_unavailable','Choose a supported Groq model in Teaching resources.')
+        if not any(r.reviewed and r.text.strip() for r in resources):raise AISetupError('resources_unreviewed','This outcome needs reviewed source material. Review a relevant resource in Teaching resources before generating questions.')
+        return
     try:models=local_models()
     except (httpx.HTTPError,KeyError,ValueError):
         raise AISetupError('ollama_unavailable','Cannot connect to local Ollama. Open the Ollama app and check its connection. Use manual drafting or approved questions meanwhile.') from None
@@ -41,8 +64,9 @@ def require_generation_setup(db, resources):
         raise AISetupError('resources_not_indexed','The teaching notes for this outcome are not indexed for local search. Open Teaching resources, find a reviewed learning resource, and click Create local embedding. Use manual drafting meanwhile.')
 
 def model_name(db):
-    row=db.get(AppSetting,'ollama_model')
-    return row.value if row else settings.ollama_model
+    groq=settings.ai_provider=='groq'
+    row=db.get(AppSetting,'groq_model' if groq else 'ollama_model')
+    return row.value if row else (settings.groq_model if groq else settings.ollama_model)
 
 def installed_models():
     with httpx.Client(timeout=5, trust_env=False) as client:
@@ -65,6 +89,7 @@ def cosine(a,b):
     return sum(x*y for x,y in zip(a,b))/denominator if denominator else 0
 
 def retrieve(resources, text):
+    if settings.ai_provider=='groq':return retrieve_topic(resources,text)
     verified=[r for r in resources if r.reviewed]
     if not verified: raise AISetupError('resources_unreviewed','No reviewed learning resources for this outcome. Add and review material first. Use manual drafting meanwhile.')
     indexed=[r for r in verified if r.embedding and r.embedding_model==settings.embedding_model]
@@ -75,15 +100,38 @@ def retrieve(resources, text):
     if not matches: raise AISetupError('insufficient_content','The reviewed notes are not relevant enough to this learning outcome. Add and index suitable teaching material. Manual question drafting remains available.')
     return matches
 
+def retrieve_topic(resources,text):
+    """Rank only reviewed, outcome-linked source excerpts without local models.
+
+    Callers restrict the resources to the selected verified outcome. This is
+    keyword retrieval, not embedding search; do not claim semantic confidence.
+    """
+    reviewed=[r for r in resources if r.reviewed and r.text.strip()]
+    if not reviewed:raise AISetupError('resources_unreviewed','No reviewed source material is available for this outcome.')
+    ignored={'the','and','for','with','from','into','that','this','describes','defines','medium','easy','hard','mcq','short','structured'}
+    words=lambda value:set(re.findall(r'[a-z][a-z0-9_]+',value.lower()))-ignored
+    query=words(text);frequency=Counter(w for r in reviewed for w in words(r.text))
+    ranked=sorted(reviewed,key=lambda r:(-sum(math.log1p(len(reviewed)/(1+frequency[w])) for w in query&words(r.text)),r.id))
+    selected=[];seen=set();characters=0
+    for resource in ranked:
+        normalized=' '.join(resource.text.split())
+        if normalized in seen:continue
+        remaining=6400-characters
+        if remaining<200:break
+        excerpt=resource.text[:remaining]
+        selected.append(SimpleNamespace(id=resource.id,text=excerpt));seen.add(normalized);characters+=len(excerpt)
+        if len(selected)==3:break
+    return selected
+
 def generate(db, request, outcome, resources, selected_model=None, reference_question=None, with_follow_up=False):
     model=selected_model if selected_model is not None else model_name(db)
-    if not model_installed(model,local_models()): raise AISetupError('instruction_model_missing','Selected local instruction model is unavailable. Choose an installed local model. Use manual drafting meanwhile.')
+    if settings.ai_provider=='ollama' and not model_installed(model,local_models()): raise AISetupError('instruction_model_missing','Selected local instruction model is unavailable. Choose an installed local model. Use manual drafting meanwhile.')
     context=retrieve(resources,outcome.text+' '+request.difficulty+' '+request.kind)
-    schema=CompactMCQ.model_json_schema() if request.kind=='mcq' else QuestionDraft.model_json_schema()
+    schema=CompactMCQ.model_json_schema() if request.kind=='mcq' else (CompactWritten.model_json_schema() if settings.ai_provider=='groq' else QuestionDraft.model_json_schema())
     if request.kind=='mcq':
         schema['properties']['options'].update(minItems=request.option_count,maxItems=request.option_count)
         schema['properties']['answer']['enum']=list('ABCDE'[:request.option_count])
-    else:
+    elif settings.ai_provider=='ollama':
         for field,value in [('outcome_id',outcome.id),('kind',request.kind),('difficulty',request.difficulty)]:schema['properties'][field]={'type':'string','const':value}
     if with_follow_up:
         definitions=schema.pop('$defs',{})
@@ -96,22 +144,29 @@ def generate(db, request, outcome, resources, selected_model=None, reference_que
     payload={'think':False,'model':model,'stream':False,'format':schema,'options':{'temperature':0.3,'num_predict':(640 if request.kind=='mcq' else 3000)*(2 if with_follow_up else 1)},'messages':[
         {'role':'system','content':instruction},
         {'role':'user','content':json.dumps({'outcome_id':outcome.id,'outcome':outcome.text,'kind':request.kind,'difficulty':request.difficulty,'option_count':request.option_count,'passages':[{'id':r.id,'text':r.text} for r in context]},separators=(',',':'))}]}
-    with httpx.Client(timeout=settings.ollama_timeout, trust_env=False) as client:
-        r=client.post(settings.ollama_url+'/api/chat',json=payload)
-        if r.status_code>=400:
-            try:diagnostic=str(r.json().get('error','')).lower()
-            except (ValueError,AttributeError):diagnostic=''
-            if any(term in diagnostic for term in ('failed to allocate','unable to allocate','out of memory','not enough memory','requires more system memory')):
-                raise AISetupError('local_model_memory','Ollama could not load the selected AI model because this computer has insufficient available memory. Close memory-heavy applications or select a smaller installed model in Teaching resources, then retry. Saved drafts are retained; approved bank questions remain usable.')
-        r.raise_for_status()
-        result=r.json()
-        if result.get('done_reason')=='length':
-            raise AISetupError('generation_incomplete','Local AI reached its response limit before completing this question. No draft was saved. Try again later or use manual drafting.')
-        raw=json.loads(result['message']['content'])
+    if settings.ai_provider=='groq':
+        try:raw=groq_provider.complete(model,payload['messages'],schema,payload['options']['num_predict'])
+        except groq_provider.GroqError as error:raise AISetupError(error.code,str(error),error.status,error.retry_after) from None
+    else:
+        with httpx.Client(timeout=settings.ollama_timeout, trust_env=False) as client:
+            r=client.post(settings.ollama_url+'/api/chat',json=payload)
+            if r.status_code>=400:
+                try:diagnostic=str(r.json().get('error','')).lower()
+                except (ValueError,AttributeError):diagnostic=''
+                if any(term in diagnostic for term in ('failed to allocate','unable to allocate','out of memory','not enough memory','requires more system memory')):
+                    raise AISetupError('local_model_memory','Ollama could not load the selected AI model because this computer has insufficient available memory. Close memory-heavy applications or select a smaller installed model in Teaching resources, then retry. Saved drafts are retained; approved bank questions remain usable.')
+            r.raise_for_status()
+            result=r.json()
+            if result.get('done_reason')=='length':
+                raise AISetupError('generation_incomplete','Local AI reached its response limit before completing this question. No draft was saved. Try again later or use manual drafting.')
+            raw=json.loads(result['message']['content'])
     def validated(raw):
         if request.kind=='mcq':
             content=CompactMCQ.model_validate(raw)
             draft=QuestionDraft(outcome_id=outcome.id,kind=request.kind,difficulty=request.difficulty,prompt=content.prompt,options=[{'id':letter,'text':text} for letter,text in zip('ABCDE',content.options)],key={'answer':content.answer},explanation=content.explanation)
+        elif settings.ai_provider=='groq':
+            content=CompactWritten.model_validate(raw)
+            draft=QuestionDraft(outcome_id=outcome.id,kind=request.kind,difficulty=request.difficulty,prompt=content.prompt,key={'answer':content.answer},explanation=content.explanation,rubric=[point.model_dump() for point in content.rubric])
         else:draft=QuestionDraft.model_validate(raw)
         if draft.outcome_id!=outcome.id or draft.kind!=request.kind or draft.difficulty!=request.difficulty:raise ValueError('Generated question does not match selected outcome or format')
         if draft.kind=='mcq' and len(draft.options)!=request.option_count:raise ValueError('Incorrect option count')

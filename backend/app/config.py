@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     database_pool_timeout: int = Field(default=10,ge=1,le=120)
     database_pool_recycle: int = Field(default=1800,ge=60)
     environment: str = 'development'
+    ai_provider: Literal['groq','ollama'] = 'groq'
+    groq_api_key: SecretStr = SecretStr('')
+    groq_model: Literal['openai/gpt-oss-120b','openai/gpt-oss-20b'] = 'openai/gpt-oss-120b'
+    groq_timeout: int = Field(default=120,ge=10,le=300)
     ollama_url: str = 'http://127.0.0.1:11434'
     ollama_model: str = 'qwen3:4b-instruct'
     embedding_model: str = 'embeddinggemma'
@@ -27,7 +31,7 @@ class Settings(BaseSettings):
         return SecretStr(validate_database_url(raw)) if raw else SecretStr('')
 
     @model_validator(mode='after')
-    def local_ai_only(self):
+    def ai_and_transport_boundaries(self):
         parsed=urlparse(self.ollama_url)
         if parsed.hostname not in ('localhost','127.0.0.1','::1') or parsed.scheme not in ('http','https') or parsed.username or parsed.password:
             raise ValueError('Ollama must use a loopback URL with no embedded credentials')
