@@ -16,6 +16,7 @@ class Option(BaseModel):
 
 class QuestionDraft(BaseModel):
     outcome_id: str
+    original_language: Literal['en','si'] = 'en'
     kind: Literal['mcq','number','boolean','output','sql','short','structured']
     difficulty: Literal['easy','medium','hard']
     prompt: str = Field(min_length=5, max_length=10000)
@@ -94,6 +95,7 @@ class CurriculumImport(BaseModel):
 
 class GenerateInput(BaseModel):
     outcome_id: str
+    language: Literal['en','si'] = 'en'
     difficulty: Literal['easy','medium','hard'] = 'medium'
     kind: Literal['mcq','short','structured'] = 'mcq'
     option_count: Literal[4,5] = 4

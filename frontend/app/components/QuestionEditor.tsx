@@ -40,6 +40,7 @@ export default function QuestionEditor({outcomes, initialDraft, api, onSaved, on
   const initialKey: Row = initial.key && typeof initial.key === 'object' ? initial.key : {};
   const [outcomeId, setOutcomeId] = useState(String(initial.outcome_id || ''));
   const [kind, setKind] = useState(String(initial.kind || 'mcq'));
+  const [originalLanguage,setOriginalLanguage]=useState(String(initial.original_language||'en'));
   const [difficulty, setDifficulty] = useState(String(initial.difficulty || 'medium'));
   const [prompt, setPrompt] = useState(String(initial.prompt || ''));
   const [explanation, setExplanation] = useState(String(initial.explanation || ''));
@@ -112,7 +113,7 @@ export default function QuestionEditor({outcomes, initialDraft, api, onSaved, on
         key.variables = names;
       }
     }
-    const payload = {outcome_id:outcomeId,kind,difficulty,prompt,options:kind === 'mcq' ? options.map(option => ({id:option.id,text:option.text,...(option.misconception.trim() ? {misconception:option.misconception.trim()} : {})})) : [],key,explanation,sources:[...new Set(sources)],rubric};
+    const payload = {outcome_id:outcomeId,original_language:originalLanguage,kind,difficulty,prompt,options:kind === 'mcq' ? options.map(option => ({id:option.id,text:option.text,...(option.misconception.trim() ? {misconception:option.misconception.trim()} : {})})) : [],key,explanation,sources:[...new Set(sources)],rubric};
     setBusy(true);
     try {
       await api('/questions', 'POST', payload);
@@ -124,6 +125,7 @@ export default function QuestionEditor({outcomes, initialDraft, api, onSaved, on
   }
 
   return <form className="question-editor workspace-tool" onSubmit={submit}>
+    <label>Original question language<select value={originalLanguage} onChange={e=>setOriginalLanguage(e.target.value)}><option value="en">English</option><option value="si">Sinhala</option></select></label>
     <div className="workspace-heading"><span><FilePenLine size={25}/></span><div><h2>{initial.id ? 'Create a revised question draft' : 'Manual question draft'}</h2><p>{t('Write the question, expected answer and explanation. Saving creates a draft for review.')}</p></div></div>
     <div className="workspace-note"><ShieldCheck size={21}/><p>{initial.id ? 'This revision is saved as a new draft. Published assessments retain their approved question version.' : 'A teacher must check and approve the saved draft before it can be used in an assessment.'}</p></div>
     <fieldset className="question-editor-fields" disabled={busy || saved}>

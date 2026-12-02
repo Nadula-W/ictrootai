@@ -95,3 +95,30 @@ test('teacher language selector changes question, options and answer while dashb
  await expect(page.getByRole('heading',{name:question.prompt,exact:true})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','en');
 });
+
+test('question bank Sinhala generation sends the language and displays native Sinhala drafts',async({page})=>{
+ let language='en',generated=false;const requests:any[]=[];
+ const question={id:8,outcome_id:'verified',original_language:'si',kind:'mcq',difficulty:'medium',prompt:'පද්ධති මෘදුකාංගයක් වන්නේ කුමක්ද?',status:'draft',options:[{id:'A',text:'මෙහෙයුම් පද්ධතිය'},{id:'B',text:'වෙබ් බ්‍රවුසරය'},{id:'C',text:'වචන සකසනය'},{id:'D',text:'පැතුරුම්පත'}],key:{answer:'A'},explanation:'මෙහෙයුම් පද්ධතිය දෘඩාංග සම්පත් කළමනාකරණය කරයි.',sources:[1],rubric:[]};
+ await page.route('**/api/**',async route=>{
+  const path=new URL(route.request().url()).pathname;let data:any=[];
+  if(path==='/api/me'&&route.request().method()==='PATCH')language=route.request().postDataJSON().language;
+  if(path==='/api/me')data={id:2,name:'Teacher',email:'teacher@example.invalid',role:'teacher',grade:12,language};
+  else if(path==='/api/curriculum')data={units:[{id:5,name:'Operating systems',outcomes:[{id:'verified',level:'5.1',text:'Defines operating systems',verified:true}]}]};
+  else if(path==='/api/coverage')data={outcomes:[]};
+  else if(path==='/api/ai/readiness')data={ready:true,message:'Reviewed local resources available.'};
+  else if(path==='/api/questions')data=generated?[{...question,follow_up:{...question,id:9,prompt:'මෙහෙයුම් පද්ධතියක කාර්යයක් වන්නේ කුමක්ද?'}}]:[];
+  else if(path==='/api/ai/generate'){requests.push(route.request().postDataJSON());generated=true;data={id:8,follow_up_id:9,status:'draft'}}
+  await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.goto('/');await page.getByRole('button',{name:'Question bank',exact:true}).click();
+ await page.getByRole('combobox',{name:'Generation language',exact:true}).selectOption('si');
+ await expect(page.getByRole('combobox',{name:'Generation language',exact:true})).toHaveValue('si');
+ await page.getByLabel('Learning outcome').selectOption('verified');
+ await page.getByRole('button',{name:'Generate AI drafts',exact:true}).click();
+ await page.getByRole('heading',{name:question.prompt,exact:true}).click();
+ await expect(page.getByText(question.explanation,{exact:true}).first()).toBeVisible();
+ await expect(page.getByRole('region',{name:'Generated follow-up',exact:true})).toContainText('මෙහෙයුම් පද්ධතියක කාර්යයක්');
+ await expect(page.getByRole('button',{name:/Sinhala translation draft/})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Good learning starts with good questions.',exact:true})).toBeVisible();
+ expect(requests).toHaveLength(1);expect(requests[0].language).toBe('si');
+});

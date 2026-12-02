@@ -198,7 +198,7 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
     # or question counts. Select only coverage metadata, never answer-key JSON.
     outcomes=db.scalars(select(m.Outcome)).all()
     approved_by_outcome={}
-    for q in db.execute(select(m.Question.id,m.Question.outcome_id,m.Question.kind,m.Question.difficulty).where(m.Question.status=='approved')):
+    for q in db.execute(select(m.Question.id,m.Question.outcome_id,m.Question.kind,m.Question.difficulty,m.Question.original_language).where(m.Question.status=='approved')):
         approved_by_outcome.setdefault(q.outcome_id,[]).append(q)
     reviewed_outcomes=set(db.scalars(select(m.Resource.outcome_id).where(m.Resource.reviewed==True)))
     reviewed_translations=set(db.scalars(select(m.Translation.question_id).where(m.Translation.reviewed==True,m.Translation.language=='si')))
@@ -209,7 +209,7 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
     rows=[]
     for o in outcomes:
         qs=approved_by_outcome.get(o.id,[])
-        translated=any(q.id in reviewed_translations for q in qs)
+        translated=any(q.original_language=='si' or q.id in reviewed_translations for q in qs)
         rows.append({'id':o.id,'text':o.text,'unit_id':o.unit_id,'verified':o.verified,'catalogued':o.catalogued,'approved_questions':len(qs),'formats':sorted({q.kind for q in qs}),'difficulties':sorted({q.difficulty for q in qs}),'sinhala':translated,'reviewed_at':o.reviewed_at,'covered':bool(o.verified and qs and o.id in reviewed_outcomes)})
     official=[r for r in rows if r['catalogued']]
     source_coverage=round(100*sum(r['covered'] for r in official)/len(official),1) if complete and official else None
@@ -217,7 +217,7 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
     return {'outcomes':rows,'imported_outcomes':len(rows),'covered_outcomes':sum(r['covered'] for r in rows),'official_outcomes':len(official),'source_verified_outcomes':inventory['verified_outcome_count'],'source_outcome_coverage_percentage':source_coverage,'official_denominator_verified':complete,'full_syllabus_percentage':None,'warning':warning}
 
 def question_public(q,user,language,db,include_follow_up=True):
-    result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','status')}
+    result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','status','original_language')}
     content=localization.reviewed_content(db,q,language)
     result.update(localization.display(q,language,content))
     if user.role!='student':
@@ -518,6 +518,7 @@ def generate_question(data:GenerateInput,response:Response,user=Depends(staff),d
         generated=ai.generate(db,data,outcome,resources,selected_model,reference_question,not bool(data.variant_of))
         if data.variant_of:draft=generated;follow=None
         else:draft,follow=generated
+        if draft.original_language!=data.language or (follow and follow.original_language!=data.language):raise ai.AISetupError('generation_language_mismatch','Generated drafts did not match the selected language. Neither draft was saved.')
     except ai.AISetupError as error:
         db.add(m.GenerationLog(model=selected_model,outcome_id=outcome.id,status=error.code));db.commit()
         response.status_code=error.status_code

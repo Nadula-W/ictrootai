@@ -87,11 +87,13 @@ class Resource(Base):
 
 class Question(Base):
     __tablename__ = 'questions'
+    __table_args__ = (CheckConstraint("original_language IN ('en','si')",name='ck_questions_original_language'),)
     id: Mapped[int] = mapped_column(primary_key=True)
     outcome_id: Mapped[str] = mapped_column(ForeignKey('learning_outcomes.id'), index=True)
     kind: Mapped[str] = mapped_column(String(30))
     difficulty: Mapped[str] = mapped_column(String(20))
     prompt: Mapped[str] = mapped_column(Text)
+    original_language: Mapped[str] = mapped_column(String(2),default='en',server_default='en')
     options: Mapped[list] = mapped_column(JSON, default=list)
     key: Mapped[dict] = mapped_column(JSON)
     explanation: Mapped[str] = mapped_column(Text)

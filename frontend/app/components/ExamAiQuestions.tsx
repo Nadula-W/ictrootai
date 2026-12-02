@@ -1,9 +1,11 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
 import FollowUpReview from './FollowUpReview';
+import {useUi} from './UiLanguage';
 type Row=Record<string,any>;
 type Props={api:(path:string,method?:string,body?:unknown)=>Promise<any>;outcomes:Row[];count:number;difficulty:string;kind:string;onChange:(rows:Row[])=>void};
 export default function ExamAiQuestions({api,outcomes,count,difficulty,kind,onChange}:Props){
+ const {language}=useUi();
  const [rows,setRows]=useState<Row[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[reason,setReason]=useState(''),[checked,setChecked]=useState<Record<number,boolean>>({});
  const cancelled=useRef(false);useEffect(()=>()=>{cancelled.current=true},[]);
  function update(next:Row[]){setRows(next);onChange(next)}
@@ -17,7 +19,7 @@ export default function ExamAiQuestions({api,outcomes,count,difficulty,kind,onCh
     setMessage(`Generating question ${index+1} of ${count} and its follow-up with AI…`);
     const outcome=outcomes[index%outcomes.length];
     let result:Row;
-    try{result=await api('/ai/generate','POST',{outcome_id:outcome.id,difficulty:difficulty||'medium',kind,option_count:4})}
+    try{result=await api('/ai/generate','POST',{outcome_id:outcome.id,difficulty:difficulty||'medium',kind,option_count:4,language})}
     catch(e){const failure=e as {retryAfter?:number;code?:string};const retry=failure.retryAfter;if(!retry||failure.code==='groq_rate_limit')throw e;for(let seconds=retry;seconds>0&&!cancelled.current;seconds--){setMessage(`Generation limit reached. Continuing in ${seconds}s…`);await new Promise(resolve=>setTimeout(resolve,1000))}if(cancelled.current)break;index--;continue}
     const bank=await api('/questions');const question=bank.find((q:Row)=>q.id===result.id);if(!question)throw new Error('Draft saved, but it could not be loaded. Find it in Question bank before generating again.');
     current=[...current,question];if(cancelled.current)break;update(current);
