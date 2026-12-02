@@ -7,6 +7,7 @@ from app.schemas import GenerateInput
 def test_offline_admin_status(signed,monkeypatch):
     monkeypatch.setattr(ai,'installed_models',lambda:(_ for _ in ()).throw(httpx.ConnectError('offline')))
     c=signed(3,'admin');r=c.get('/api/admin/ai');assert r.status_code==200 and not r.json()['connected']
+    assert r.json()['provider']=='ollama'
     signed();assert len(c.get('/api/assessments').json())==1
 def test_generation_offline_fallback(signed,monkeypatch):
     monkeypatch.setattr(ai,'require_generation_setup',lambda *args:None)

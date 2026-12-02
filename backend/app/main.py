@@ -454,8 +454,8 @@ def ai_status(user=Depends(staff),db:DBSession=Depends(get_db)):
     if settings.ai_provider=='groq':
         return {'provider':'groq','configured':ai.groq_provider.configured(),'connected':False,'models':list(ai.groq_provider.MODELS),'selected':ai.model_name(db),'embedding_available':False,'retrieval':'reviewed outcome excerpts ranked by keywords','message':'API key configured; connection is checked during generation.' if ai.groq_provider.configured() else 'Add GROQ_API_KEY to backend/.env and restart the backend.'}
     try:
-        models=ai.local_models();return {'connected':True,'models':[m['name'] for m in models],'selected':ai.model_name(db),'embedding_model':settings.embedding_model,'embedding_available':ai.model_installed(settings.embedding_model,models)}
-    except Exception:return {'connected':False,'models':[],'selected':ai.model_name(db),'embedding_available':False,'message':'Ollama unavailable. Approved questions and deterministic marking remain usable.'}
+        models=ai.local_models();return {'provider':'ollama','connected':True,'models':[m['name'] for m in models],'selected':ai.model_name(db),'embedding_model':settings.embedding_model,'embedding_available':ai.model_installed(settings.embedding_model,models)}
+    except Exception:return {'provider':'ollama','connected':False,'models':[],'selected':ai.model_name(db),'embedding_available':False,'message':'Ollama unavailable. Approved questions and deterministic marking remain usable.'}
 
 class ModelInput(BaseModel):
     model:str=Field(max_length=150)
