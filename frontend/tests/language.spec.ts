@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('Sinhala preference changes navigation and titles while source wording stays English',async({page})=>{
+test('teacher question language can be Sinhala while navigation, titles and source wording stay English',async({page})=>{
  let language='en';
  await page.route('**/api/**',async route=>{
   const path=new URL(route.request().url()).pathname;
@@ -12,11 +12,13 @@ test('Sinhala preference changes navigation and titles while source wording stay
   await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });
  await page.goto('/');
- await page.getByRole('button',{name:'English',exact:true}).click();
- await page.getByRole('button',{name:'පැතිකඩ',exact:true}).click();
- await expect(page.getByRole('heading',{name:'ඔබට ගැළපෙන ලෙස සකසන්න.'})).toBeVisible();
- await expect(page.locator('html')).toHaveAttribute('lang','si');
- await page.getByRole('button',{name:'විෂය නිර්දේශය',exact:true}).click();
+ await page.getByRole('combobox',{name:'Question language',exact:true}).selectOption('si');
+ await expect.poll(()=>language).toBe('si');
+ await expect(page.getByRole('combobox',{name:'Question language',exact:true})).toHaveValue('si');
+ await page.getByRole('button',{name:'Profile',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Make this space yours.'})).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await page.getByRole('button',{name:'Curriculum',exact:true}).click();
  await page.getByText('Data Representation',{exact:true}).click();
   await page.locator('.syllabus-level > summary').first().click();
  await expect(page.getByText('Converts decimal integers into binary',{exact:true})).toBeVisible();
@@ -40,10 +42,10 @@ test('switching to Sinhala reloads practice content and preserves the selected a
  });
  await page.goto('/');await page.getByRole('button',{name:'Recommended practice',exact:true}).click();
  await page.locator('.practice-options button').filter({hasText:'1110'}).click();
- await page.getByRole('button',{name:'English',exact:true}).click();
+ await page.getByRole('combobox',{name:'Question language',exact:true}).selectOption('si');
  await expect(page.getByRole('heading',{name:translated.prompt,exact:true})).toBeVisible();
  await expect(page.locator('.practice-options button').filter({hasText:'1110'})).toHaveAttribute('aria-pressed','true');
- await page.getByRole('button',{name:'පිළිතුර යොමු කරන්න',exact:true}).click();
+ await page.getByRole('button',{name:'Submit answer',exact:true}).click();
  await expect(page.getByText('දහතුන යනු අට, හතර සහ එක යන අගයන්ගේ එකතුවයි.',{exact:true})).toBeVisible();
  expect(submitted[0].value).toBe('A');
 });
@@ -59,11 +61,37 @@ test('Sinhala review loads saved text and requires saving edits before approval'
   await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });await page.goto('/');await page.getByRole('button',{name:'Question bank',exact:true}).click();await page.locator('.question-detail summary').click();
  await page.getByRole('button',{name:/Sinhala translation draft/}).click();const dialog=page.getByRole('dialog');
- const approve=dialog.getByRole('button',{name:'සිංහල පරිවර්තනය අනුමත කරන්න',exact:true});await expect(approve).toBeDisabled();
- await dialog.getByRole('textbox',{name:'සිංහල ප්‍රශ්නය',exact:true}).fill('දශම දහතුන නිරූපණය කරන ද්විමය සංඛ්‍යාව කුමක්ද?');
+ const approve=dialog.getByRole('button',{name:'Approve Sinhala translation',exact:true});await expect(approve).toBeDisabled();
+ await dialog.getByRole('textbox',{name:'Sinhala question',exact:true}).fill('දශම දහතුන නිරූපණය කරන ද්විමය සංඛ්‍යාව කුමක්ද?');
  await dialog.getByRole('textbox',{name:'Translation review reason',exact:true}).fill('Sinhala wording and numeric options checked');
  await expect(dialog.getByRole('checkbox')).toBeDisabled();
- await dialog.getByRole('button',{name:'සිංහල කෙටුම්පත සුරකින්න',exact:true}).click();await dialog.getByRole('checkbox').check();await approve.click();
+ await dialog.getByRole('button',{name:'Save Sinhala draft',exact:true}).click();await dialog.getByRole('checkbox').check();await approve.click();
  await expect.poll(()=>writes.some(w=>w.path.endsWith('/translation/review'))).toBe(true);
  expect(writes.find(w=>w.path.endsWith('/translation')).body.options.map((o:any)=>o.id)).toEqual(['A','B','C','D']);
+});
+
+test('teacher language selector changes question, options and answer while dashboard controls stay English',async({page})=>{
+ let language='en';
+ const question={id:1,outcome_id:'os',kind:'mcq',difficulty:'easy',prompt:'Which item is system software?',status:'approved',options:[{id:'A',text:'Operating system'},{id:'B',text:'Web browser'}],key:{answer:'A'},explanation:'An operating system manages hardware.',sources:[],rubric:[]};
+ const display={prompt:'පද්ධති මෘදුකාංගයක් වන්නේ කුමක්ද?',options:[{id:'A',text:'මෙහෙයුම් පද්ධතිය'},{id:'B',text:'වෙබ් බ්‍රවුසරය'}],answer_text:'මෙහෙයුම් පද්ධතිය',explanation:'මෙහෙයුම් පද්ධතිය දෘඩාංග සම්පත් කළමනාකරණය කරයි.',language:'si',language_notice:null};
+ await page.route('**/api/**',async route=>{
+  const path=new URL(route.request().url()).pathname;let data:any=[];
+  if(path==='/api/me'&&route.request().method()==='PATCH')language=route.request().postDataJSON().language;
+  if(path==='/api/me')data={id:2,name:'Teacher',email:'teacher@example.invalid',role:'teacher',grade:12,language};
+  else if(path==='/api/questions')data=[{...question,...(language==='si'?{display}:{})}];
+  else if(path==='/api/curriculum')data={units:[]};else if(path==='/api/coverage')data={outcomes:[]};
+  await route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await page.goto('/');await page.getByRole('combobox',{name:'Question language',exact:true}).selectOption('si');
+ await expect(page.getByRole('combobox',{name:'Question language',exact:true})).toHaveValue('si');
+ await page.getByRole('button',{name:'Question bank',exact:true}).click();
+ await page.getByRole('heading',{name:display.prompt,exact:true}).click();
+ await expect(page.getByText(display.explanation,{exact:true})).toBeVisible();
+ await expect(page.getByText(display.answer_text,{exact:true})).toBeVisible();
+ await expect(page.locator('.question-detail pre')).toContainText(display.options[1].text);
+ await expect(page.getByRole('button',{name:'Overview',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Good learning starts with good questions.',exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Question language',exact:true}).selectOption('en');
+ await expect(page.getByRole('heading',{name:question.prompt,exact:true})).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
 });

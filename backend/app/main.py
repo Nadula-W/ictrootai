@@ -218,14 +218,18 @@ def coverage(user=Depends(current_user),db:DBSession=Depends(get_db)):
 
 def question_public(q,user,language,db,include_follow_up=True):
     result={k:getattr(q,k) for k in ('id','outcome_id','kind','difficulty','status')}
-    result.update(localization.display(q,language,localization.reviewed_content(db,q,language)))
+    content=localization.reviewed_content(db,q,language)
+    result.update(localization.display(q,language,content))
     if user.role!='student':
         translated_display={k:result[k] for k in ('prompt','options','language','language_notice')}
         if language=='si' and translated_display['language']!='si':
             pending=db.scalar(select(m.Translation).where(m.Translation.question_id==q.id,m.Translation.language=='si',m.Translation.reviewed==False))
             if pending and isinstance(pending.content,dict) and localization.valid_display(q,pending.content):
+                content=pending.content
                 translated_display=localization.display(q,'si',pending.content)
-                translated_display.update(needs_review=True,language_notice='සිංහල කෙටුම්පතකි — ගුරු සමාලෝචනය අවශ්‍යයි. සිසුන්ට තවම පෙන්වන්නේ නැත.')
+                translated_display.update(needs_review=True,language_notice='Sinhala draft — teacher review required. Not yet visible to students.')
+        translated_display['explanation']=localization.explanation(q,language,content)
+        translated_display['answer_text']=next((option['text'] for option in translated_display['options'] if option['id']==q.key.get('answer')),None)
         result.update(prompt=q.prompt,key=q.key,explanation=q.explanation,sources=q.sources,rubric=q.rubric,options=q.options,display=translated_display)
         if include_follow_up:
             pair=db.get(m.QuestionSupport,q.id)
@@ -395,6 +399,7 @@ def results(tid:int,user=Depends(current_user),db:DBSession=Depends(get_db)):
         possible=next((o.get('misconception') for o in q.options if o['id']==answer.value),None) if answer.score==0 else None
         follow=next((other for other in db.scalars(select(m.Question).where(m.Question.outcome_id==q.outcome_id,m.Question.kind==q.kind,m.Question.status=='approved',m.Question.id!=q.id)).all() if learning_support.different(q,other)),None)
         correct_answer=next((o['text'] for o in shown['options'] if o['id']==q.key.get('answer')),None) if q.kind=='mcq' else q.key.get('answer')
+        shown['answer_text']=next((o['text'] for o in shown['options'] if o['id']==answer.value),answer.value) if q.kind=='mcq' else answer.value
         items.append({'question_id':q.id,**shown,'value':answer.value,'score':answer.score,'key':q.key,'correct_answer':correct_answer,'rubric':q.rubric,'explanation':localization.explanation(q,user.language,content),'reason':answer.reason,'possible_misconception':possible,'misconception_notice':'Possible explanation only; a single answer is insufficient evidence.' if possible else None,'revise':db.get(m.Outcome,q.outcome_id).text,'follow_up':follow.prompt if follow else 'Ask your teacher for another reviewed question on this outcome.'})
     return {'id':tid,'score':sum(x['score'] or 0 for x in items),'total':len(items),'pending':sum(x['score'] is None for x in items),'items':items}
 

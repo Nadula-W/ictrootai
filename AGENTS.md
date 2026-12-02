@@ -57,6 +57,7 @@ Never put actual passwords in tracked files or printed output. Tests require exp
 - Never execute student SQL/Python against application PostgreSQL. Keep the exercise grader isolated.
 - Groq's official HTTPS API is the only authorized external AI endpoint. Keep its key server-side and send only reviewed resource excerpts and question-authoring instructions, never student identities, answers or performance. Do not add other external AI providers, cloud-backed Ollama models, automatic paid fallbacks or automatic model downloads without explicit user authorization.
 - Preserve English originals and technical identifiers in Sinhala translations. Unreviewed text never appears as reviewed content.
+- Question-language preferences select English/Sinhala content only. Dashboard, navigation, status messages and editor controls always remain English.
 - Keep credentials server-side, TLS enabled, pools bounded and browser roles denied. Do not grant broad Data API privileges to solve a server-connection problem.
 - Keep `.env`, databases, backups, sessions, local passwords and dependency directories untracked.
 - Preserve legacy records before cleanup. A backup is necessary until PostgreSQL import commits and verification succeeds; never delete the only copy.

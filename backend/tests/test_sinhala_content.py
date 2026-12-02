@@ -18,12 +18,16 @@ def test_preference_defaults_apply_to_attempt_and_submitted_feedback(signed,env)
     assert client.post(f'/api/attempts/{tid}/submit').status_code==200
     item=client.get(f'/api/attempts/{tid}/results').json()['items'][0]
     assert item['prompt']==PROMPT and item['explanation']==EXPLANATION and item['correct_answer']=='1101'
+    assert item['answer_text']=='1110'
     assert item['key']=={'answer':'B'}
 
 def test_staff_keeps_english_for_authoring_with_sinhala_display(signed,env):
     translated(env);q=signed(2,'teacher').get('/api/questions').json()[0]
     assert q['prompt']=='Which number is binary thirteen?'
     assert q['display']['prompt']==PROMPT and q['display']['language']=='si'
+    assert q['display']['explanation']==EXPLANATION
+    assert q['display']['answer_text']=='1101'
+    assert q['explanation']=='8 plus 4 plus 1 equals 13.'
 
 def test_unreviewed_sinhala_is_not_shown_to_students(signed,env):
     translated(env,False);client=signed()
@@ -33,6 +37,8 @@ def test_unreviewed_sinhala_is_not_shown_to_students(signed,env):
     teacher=signed(2,'teacher').get('/api/questions').json()[0]
     assert teacher['display']['prompt']==PROMPT and teacher['display']['needs_review'] is True
     assert teacher['display']['language_notice']
+    assert teacher['display']['explanation']==EXPLANATION
+    assert 'review required' in teacher['display']['language_notice']
 
 def test_practice_feedback_uses_reviewed_sinhala_and_remains_private(signed,env):
     translated(env);client=signed()
