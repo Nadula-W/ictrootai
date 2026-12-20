@@ -5,6 +5,8 @@
 | Teacher | `teacher@ictroot.local` |
 | Admin | `admin@ictroot.local` |
 
+9h2x8gfbelkzvrTyzR0kpzg5sR238OsG
+
 Demo passwords are private. Use the password saved during seeding, or reset the development demo accounts with `python -m app.reset_demo_password`. Never publish live passwords in this file.
 
 A Sri Lankan A/L ICT learning and assessment application with a Next.js frontend, FastAPI backend, **Supabase PostgreSQL application database**, and Groq question generation (optional offline Ollama). The application has no SQLite storage fallback.
